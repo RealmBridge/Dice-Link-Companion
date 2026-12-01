@@ -54,7 +54,14 @@
       "YourDiceDigital": "Deine Würfel: digital",
       "OnlyGMApprove": "Nur die Spielleitung kann Anfragen genehmigen.",
       "OnlyGMDeny": "Nur die Spielleitung kann Anfragen ablehnen.",
-      "PlayerNotFound": "Spieler nicht gefunden."
+      "PlayerNotFound": "Spieler nicht gefunden.",
+
+      "GraphicsMaxToHigh": "Dice Link hat Foundrys Einstellung {setting} von {from} auf {to} geändert: {from} wird für Dice Link nicht benötigt. Du kannst es in Foundrys Einstellungen zurückstellen, wenn du möchtest.",
+      "GraphicsLowStart": "Dice Link hat Foundrys Grafik für diesen Computer heruntergeregelt, damit deine Würfe schnell bleiben: {setting} {mode}, {fpsSetting} {fps}.",
+      "GraphicsTurnedDown": "Dice Link hat Foundrys Grafik heruntergeregelt, damit deine Würfe schnell bleiben: {setting} {mode}, {fpsSetting} {fps}.",
+      "StruggleTitle": "Dein Computer könnte mit Dice Link Schwierigkeiten haben",
+      "StruggleBody": "Wir haben alles heruntergeregelt, was wir können. Wenn Programme laufen, die nicht gebraucht werden, empfehlen wir, sie zu schließen.",
+      "StruggleOK": "OK"
     },
 
     "Chat": {

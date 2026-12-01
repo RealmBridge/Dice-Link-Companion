@@ -29,6 +29,8 @@ const FROM_DLA = {
   chatCommand:      { signal: "chatCommandReady",      unpack: m => [m] },   // chat typed in DLA's tray
   chatVisibility:   { signal: "chatVisibilityReady",   unpack: m => [m] },   // DLA's public / whisper / self / GM buttons
   startBreak:       { signal: "startBreakReady",       unpack: m => [m] },   // GM break from DLA's timer
+  visionPace:       { signal: "visionPaceReady",       unpack: m => [m] },   // how fast DLA's dice reading is going (foundry-performance.js)
+  computerClass:    { signal: "computerClassReady",    unpack: m => [m] },   // what kind of computer DLA is on (foundry-performance.js)
   cameraFrame:      { signal: "cameraFrameReady",      raw: true },
   cameraStreamEnd:  { signal: "cameraStreamEndReady",  raw: true }
 };
@@ -43,7 +45,8 @@ const TO_DLA = {
   chatMessage: "receiveChatMessage",
   chatInit: "receiveChatMessage",
   chatSetup: "receiveChatMessage",
-  chatVisibilityState: "receiveChatMessage"
+  chatVisibilityState: "receiveChatMessage",
+  foundryPerformance: "receiveFoundryPerformance"   // Foundry's graphics settings and DLC's changes (foundry-performance.js)
 };
 
 // ---- Connecting to DLA ----

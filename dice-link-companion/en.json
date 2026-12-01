@@ -54,7 +54,14 @@
       "YourDiceDigital": "Your dice: Digital",
       "OnlyGMApprove": "Only GMs can approve requests.",
       "OnlyGMDeny": "Only GMs can deny requests.",
-      "PlayerNotFound": "Player not found."
+      "PlayerNotFound": "Player not found.",
+
+      "GraphicsMaxToHigh": "Dice Link has changed Foundry's {setting} from {from} to {to}: {from} isn't needed for Dice Link. You can change it back in Foundry's settings if you wish.",
+      "GraphicsLowStart": "Dice Link has turned Foundry's graphics down to suit this computer and keep your dice rolls quick: {setting} {mode}, {fpsSetting} {fps}.",
+      "GraphicsTurnedDown": "Dice Link has turned Foundry's graphics down to keep your dice rolls quick: {setting} {mode}, {fpsSetting} {fps}.",
+      "StruggleTitle": "Your computer may struggle with Dice Link",
+      "StruggleBody": "We've turned everything down that we can. If there are any programs running that aren't needed, we suggest closing those.",
+      "StruggleOK": "OK"
     },
 
     "Chat": {

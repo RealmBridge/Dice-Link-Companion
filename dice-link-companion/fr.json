@@ -54,7 +54,14 @@
       "YourDiceDigital": "Vos dés : numériques",
       "OnlyGMApprove": "Seuls les MJ peuvent approuver les demandes.",
       "OnlyGMDeny": "Seuls les MJ peuvent refuser les demandes.",
-      "PlayerNotFound": "Joueur introuvable."
+      "PlayerNotFound": "Joueur introuvable.",
+
+      "GraphicsMaxToHigh": "Dice Link a changé le paramètre {setting} de Foundry de {from} à {to} : {from} n'est pas nécessaire pour Dice Link. Vous pouvez le rétablir dans les paramètres de Foundry si vous le souhaitez.",
+      "GraphicsLowStart": "Dice Link a réduit les graphismes de Foundry pour s'adapter à cet ordinateur et garder vos jets de dés rapides : {setting} {mode}, {fpsSetting} {fps}.",
+      "GraphicsTurnedDown": "Dice Link a réduit les graphismes de Foundry pour garder vos jets de dés rapides : {setting} {mode}, {fpsSetting} {fps}.",
+      "StruggleTitle": "Votre ordinateur risque d'avoir du mal avec Dice Link",
+      "StruggleBody": "Nous avons réduit tout ce que nous pouvions. Si des programmes inutiles sont ouverts, nous vous conseillons de les fermer.",
+      "StruggleOK": "OK"
     },
 
     "Chat": {

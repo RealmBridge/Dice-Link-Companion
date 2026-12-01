@@ -20,6 +20,7 @@ import { connect as connectToDLA, onConnectionChange as onDLAConnectionChange } 
 import { setupDiceClips } from "./video-feed.js";
 import { setupBreaks } from "./break-manager.js";
 import { setupDiceSoNiceCounter } from "./dice-so-nice-counter.js";
+import { setupFoundryPerformance } from "./foundry-performance.js";
 
 // ---- The D20 button in Foundry's scene controls ----
 
@@ -79,6 +80,7 @@ Hooks.once("ready", async () => {
     setupDiceClips();
     setupBreaks();
     setupDiceSoNiceCounter();
+    setupFoundryPerformance();
 
     // Connect to DLA, if Foundry is running inside the Dice Link App (without it DLC still
     // runs: the panel, manual dice typed into Foundry, and so on). The "Connected" notice
