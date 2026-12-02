@@ -2,9 +2,10 @@
  * mode-application.js - switches this user's dice between manual and digital.
  * Registers "Dice Link Companion" as a Foundry dice fulfillment method. Manual: it becomes
  * Foundry's default method for this user, so Foundry asks for the dice values (DLA fills
- * them in, or the player types them if DLA isn't connected), and Dice So Nice stops
- * animating the rolls. Digital: whatever was there before comes back and Foundry rolls the
- * dice itself. Also decides which of the two applies at start-up and when the link to DLA
+ * them in, or the player types them if DLA isn't connected). Digital: whatever was there
+ * before comes back and Foundry rolls the dice itself. Dice So Nice: only the rolls whose
+ * dice came through Dice Link get no 3D dice, on every screen; everyone else's rolls animate
+ * as normal, a manual player's screen included. Also decides which of the two applies at start-up and when the link to DLA
  * comes or goes. Which mode a group override gives a player is decided in settings.js
  * (getEffectiveMode).
  */
@@ -25,6 +26,7 @@ export function setupDiceMethod() {
 
   // Register "dice-link" as an interactive method that uses Foundry's default resolver
   // Our dialog hooks will hide the resolver and ask DLA for the dice
+  markDiceLinkRollsSkipped();
   CONFIG.Dice.fulfillment.methods["dice-link"] = {
     label: "DICE_LINK.Title",   // Foundry looks the key up in en.json
     icon: "fa-dice-d20",
@@ -36,49 +38,37 @@ export function setupDiceMethod() {
 }
 
 // ---- Dice So Nice ----
+//
+// Only a roll whose dice came through Dice Link (the player's real dice) gets no 3D dice;
+// every other roll animates as normal on every screen, a manual player's own included
+// (the owner, 2 Dec 2026: "it must only supress DSN for the manual players own rolls. I must
+// not supress the others"). Until then a manual player's screen switched Dice So Nice off
+// altogether, so they saw no one's 3D dice. The roll's chat message carries Dice So Nice's
+// own "skip" flag, set as it is made on the roller's screen, so every screen sees it; Dice
+// So Nice then neither animates it nor makes it an interactive throw.
 
 // Whether the Dice So Nice module is switched on in this world
 const dsnActive = () => !!game.modules.get("dice-so-nice")?.active;
 
 // Saved fulfillment defaultMethod - captured before DLC overwrites it, restored on disconnect.
 let _savedDefaultMethod = null;
-// Hook ID for the explicit DSN suppression hook - null when not registered.
-let _dsnSuppressionHookId = null;
-// Original showForRoll - saved when we intercept it, restored on disconnect.
-let _origShowForRoll = null;
 
-function disableDSN() {
-  if (!dsnActive()) return;
-  if (game.dice3d) {
-    game.dice3d.messageHookDisabled = true;
-    if (_origShowForRoll === null) {
-      _origShowForRoll = game.dice3d.showForRoll.bind(game.dice3d);
-      game.dice3d.showForRoll = function(...args) {
-        if (game.dice3d?.messageHookDisabled) return Promise.resolve(false);
-        return _origShowForRoll(...args);
-      };
-    }
-  }
-  if (_dsnSuppressionHookId === null) {
-    _dsnSuppressionHookId = Hooks.on("diceSoNiceMessagePreProcess", (_msgId, eventObj) => {
-      eventObj.willTrigger3DRoll = false;
-    });
-  }
+/** Whether any die in this chat message's rolls was given its value through Dice Link. */
+function rolledThroughDiceLink(message) {
+  return (message.rolls ?? []).some(roll => (roll.dice ?? []).some(die => die.method === "dice-link"));
 }
 
-function restoreDSN() {
-  if (!dsnActive()) return;
-  if (game.dice3d) {
-    game.dice3d.messageHookDisabled = false;
-    if (_origShowForRoll !== null) {
-      game.dice3d.showForRoll = _origShowForRoll;
-      _origShowForRoll = null;
-    }
-  }
-  if (_dsnSuppressionHookId !== null) {
-    Hooks.off("diceSoNiceMessagePreProcess", _dsnSuppressionHookId);
-    _dsnSuppressionHookId = null;
-  }
+function markDiceLinkRollsSkipped() {
+  Hooks.on("preCreateChatMessage", (message) => {
+    if (!dsnActive() || !rolledThroughDiceLink(message)) return;
+    // skip: no 3D dice for it on any screen; interactive false and interactiveThrow cleared:
+    // never an interactive throw, even if Dice So Nice's own hook marked it first.
+    message.updateSource({
+      "flags.dice-so-nice.skip": true,
+      "flags.dice-so-nice.interactive": false,
+      "flags.dice-so-nice.interactiveThrow": null
+    });
+  });
 }
 
 // ---- Manual and digital ----
@@ -98,7 +88,6 @@ async function applyManualDice() {
   }
 
   CONFIG.Dice.fulfillment.defaultMethod = "dice-link";
-  disableDSN();
   debugResolverState("apply_dice_link_fulfillment", { savedMethod: _savedDefaultMethod });
 }
 
@@ -110,7 +99,6 @@ async function applyDigitalDice() {
   // Restore whatever was configured before DLC wrote to this - don't just clear it
   CONFIG.Dice.fulfillment.defaultMethod = _savedDefaultMethod ?? "";
   _savedDefaultMethod = null;
-  restoreDSN();
   debugResolverState("remove_dice_link_fulfillment", {});
 }
 
@@ -137,11 +125,10 @@ function applyModeForOverride(override) {
  * mode they're really in, whether or not DLA is there. Manual (own setting or the GM's
  * override): manual dice - DLA fills them in once it connects, or without DLA the player
  * types them in. The GM's "everyone digital" override: digital dice. Otherwise Foundry is
- * left as it is, with Dice So Nice animating.
+ * left as it is.
  * (Foundry forgets DLC's dice setting on every reload, so it is set again here.)
  */
 function applyStartingMode() {
-  restoreDSN();
   if (isUserInManualMode()) {
     applyManualDice();
   } else if (getGlobalOverride() === GLOBAL_OVERRIDE_MODES.FORCE_ALL_DIGITAL) {
@@ -151,7 +138,7 @@ function applyStartingMode() {
 
 /**
  * The link to DLA came or went. Connected: a user in manual mode gets manual dice.
- * Gone: back to digital dice (which also lets Dice So Nice animate again).
+ * Gone: back to digital dice.
  * @param {boolean} connected
  */
 function applyModeForConnection(connected) {

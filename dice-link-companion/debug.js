@@ -174,8 +174,8 @@ if (DEBUG_ENABLED) {
   // and suppression hook registration have time to complete first.
   Hooks.once("ready", () => setTimeout(debugDSNStatus, 3000));
 
-  // Log every time DSN fires diceSoNiceMessagePreProcess during a real roll.
-  // Registered before disableDSN() so we capture willTrigger3DRoll before it is modified.
+  // Log every time DSN fires diceSoNiceMessagePreProcess during a real roll, with its decision
+  // (a Dice Link roll's message carries DSN's own "skip" flag: mode-application.js).
   Hooks.on("diceSoNiceMessagePreProcess", (msgId, eventObj) => {
     console.log("[Dice Link DSN Diag] diceSoNiceMessagePreProcess fired - msgId:", msgId,
       "willTrigger3DRoll:", eventObj.willTrigger3DRoll);
