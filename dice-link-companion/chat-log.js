@@ -19,6 +19,9 @@ const _sent = new Map();
 // messageId -> the timer of a card that is still changing (sent once it settles)
 const _settling = new Map();
 
+// messageIds just clicked in DLA, whose next change is sent at once
+const _clicked = new Set();
+
 // messageId -> Map<dlaId (number), real DOM element>
 const _interactionMap = new Map();
 
@@ -98,7 +101,8 @@ function sendWhenSettled(messageId) {
 
 /**
  * Something changed in the chat log: a card Foundry drew (a new message, or an update to
- * one) is sent straight away, a card that changed in place once it settles.
+ * one) is sent straight away, a card that changed in place once it settles (and straight
+ * away too, if a click in DLA changed it).
  */
 function onChatLogChange(mutations) {
   const drawn = new Set();
@@ -124,7 +128,9 @@ function onChatLogChange(mutations) {
     if (_sent.has(messageId) || isNewMessage(messageId)) sendCard(messageId);
   }
   for (const messageId of changed) {
-    if (_sent.has(messageId)) sendWhenSettled(messageId);
+    if (!_sent.has(messageId)) continue;
+    if (_clicked.delete(messageId)) sendCard(messageId);
+    sendWhenSettled(messageId);
   }
 }
 
@@ -156,6 +162,7 @@ function handleChatInteraction({ messageId, dlaId, event, value }) {
     return;
   }
 
+  _clicked.add(messageId);
   if (el.classList.contains('dice-result')) {
     const diceRoll = el.closest('.dice-roll');
     if (diceRoll) {
