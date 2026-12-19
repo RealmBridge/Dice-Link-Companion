@@ -10,6 +10,7 @@ import { isUserInManualMode } from "./settings.js";
 import { debug } from "./debug.js";
 import { getConnectionStatus, sendMessage } from "./qwebchannel-client.js";
 import { getDiceEntryWindow, setDiceEntryWindow, clearRollState } from "./state-management.js";
+import { sendDiceUsed } from "./dice-used.js";
 
 // Die boxes already dealt with (asked DLA for, or unlocked)
 const handledBoxes = new WeakSet();
@@ -25,6 +26,7 @@ export function setupDiceEntryWindow() {
 
   // The window closed: stop watching it and forget it
   Hooks.on("closeRollResolver", (app) => {
+    sendDiceUsed(app);
     if (watched?.app === app) stopWatching();
     if (getDiceEntryWindow() === app) clearRollState();
   });

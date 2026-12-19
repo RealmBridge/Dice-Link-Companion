@@ -7,6 +7,7 @@ import { debug, debugError, describe, patchResolverForDiagnostics } from "./debu
 import { getDiceEntryWindow, clearRollState } from "./state-management.js";
 import { emptyDieBoxes } from "./dice-entry-window.js";
 import { onDLAMessage } from "./qwebchannel-client.js";
+import { diceCameFromDLA, forgetDice } from "./dice-used.js";
 
 // ---- Setup ----
 
@@ -35,6 +36,7 @@ function onDiceResult(rollId, results) {
     return;
   }
 
+  diceCameFromDLA(app);
   let filled = 0;
   for (const { type, value } of results) {
     const box = emptyDieBoxes(app).find(b => b.denomination === type);
@@ -61,6 +63,7 @@ function onRollCancelled(rollId) {
 
   // Close the window without rolling its empty boxes
   if (app) {
+    forgetDice(app);
     try {
       Roll.defaultImplementation.RESOLVERS.delete(app.roll);
       foundry.applications.api.ApplicationV2.prototype.close.call(app, { force: true });

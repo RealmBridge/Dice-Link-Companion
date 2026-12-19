@@ -32,34 +32,6 @@ const NEW_MESSAGE_MS = 120000;   // how long a card DLA doesn't have counts as a
 // ---- Sending a card ----
 
 /**
- * Extract structured roll data from a Foundry ChatMessage for stats recording.
- * Returns null if the message contains no dice rolls.
- */
-function extractRollData(message) {
-  if (!message?.rolls?.length) return null;
-  try {
-    return {
-      speaker: message.speaker?.alias || null,
-      flavor: message.flavor || null,
-      rolls: message.rolls.map(roll => ({
-        formula: roll.formula,
-        total: roll.total,
-        dice: (roll.dice || []).map(die => ({
-          faces: die.faces,
-          results: (die.results || []).map(r => ({
-            result: r.result,
-            active: r.active === true,
-            discarded: r.discarded === true
-          }))
-        }))
-      }))
-    };
-  } catch (e) {
-    return null;
-  }
-}
-
-/**
  * Send a card to DLA as Foundry's chat log shows it now, but only if it has changed since DLA last
  * got it, not counting its time label.
  */
@@ -71,13 +43,12 @@ function sendCard(messageId) {
   const { html, clickable } = copyCard(li);
   _interactionMap.set(messageId, clickable);
   for (const root of hiddenRoots(li)) _watch.observe(root, EVERY_CHANGE);
-  const rollData = extractRollData(game.messages.get(messageId));
   const label = li.querySelector(TIME_LABEL);
-  const content = (label ? html.replace(label.outerHTML, "") : html) + JSON.stringify(rollData);
+  const content = label ? html.replace(label.outerHTML, "") : html;
   if (content === _sent.get(messageId)) return;
 
   _sent.set(messageId, content);
-  sendMessage({ type: "chatMessage", messageId, html, rollData });
+  sendMessage({ type: "chatMessage", messageId, html, rollData: null });   // rollData: always empty
 }
 
 // ---- Watching Foundry's chat log ----

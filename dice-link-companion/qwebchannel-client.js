@@ -37,6 +37,7 @@ const handlers = {};
 // Every message DLC sends DLA: its type, and the DLA receiver that takes it
 const TO_DLA = {
   diceRequest: "receiveDiceRequest",
+  diceUsed: "receiveDiceUsed",   // the dice of a finished roll that counted
   playerModesUpdate: "receivePlayerModesUpdate",
   chatMessage: "receiveChatMessage",
   chatInit: "receiveChatMessage",
