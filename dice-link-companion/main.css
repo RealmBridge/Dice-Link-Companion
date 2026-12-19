@@ -1,0 +1,905 @@
+/* Dice Link Companion - the panel, the chat cards and the break window */
+
+/* ---- Realm Bridge colours ---- */
+:root {
+  --dlc-bg-dark: #212a37;
+  --dlc-bg-section: #2a3547;
+  --dlc-bg-input: #181f2b;
+  --dlc-border: #6f2e9a;
+  --dlc-text-primary: #e7f6ff;
+  --dlc-text-secondary: #a0a0b0;
+  --dlc-text-muted: #6c6c7c;
+  --dlc-accent: #6f2e9a;
+  --dlc-accent-hover: #5d9eca;
+  --dlc-accent-glow: rgba(111, 46, 154, 0.3);
+  --dlc-success: #10b981;
+  --dlc-success-hover: #34d399;
+  --dlc-warning: #D5D5D6;
+  --dlc-warning-hover: #e8e8e8;
+  --dlc-danger: #ef4444;
+  --dlc-danger-hover: #f87171;
+  --dlc-digital: #6366f1;
+}
+
+/* ---- The panel window's header ---- */
+.dlc-dialog .window-header {
+  background: var(--dlc-bg-section);
+  border-bottom: 1px solid var(--dlc-border);
+}
+
+.dlc-dialog .window-header .window-title {
+  color: var(--dlc-text-primary);
+}
+
+/* ---- The panel ---- */
+.dlc-panel {
+  min-width: 420px;
+  padding: 0 0 12px 0;
+  font-size: 13px;
+  background: var(--dlc-bg-dark);
+  color: var(--dlc-text-primary);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- The logo header ---- */
+.dlc-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, var(--dlc-bg-section) 0%, var(--dlc-bg-dark) 100%);
+  border-bottom: 1px solid var(--dlc-border);
+  border-radius: 8px 8px 0 0;
+}
+
+.dlc-logo-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--dlc-text-primary);
+  transition: opacity 0.2s ease;
+}
+
+.dlc-logo-link:hover {
+  opacity: 0.85;
+}
+
+.dlc-logo {
+  height: 32px;
+  width: auto;
+  border: none;
+  box-shadow: none;
+}
+
+/* ---- Settings row: three columns ---- */
+.dlc-top-section {
+  border-color: var(--dlc-accent);
+  margin: 8px 12px 0 12px !important;
+}
+
+.dlc-top-section .dlc-section-header {
+  background: rgba(124, 58, 237, 0.15);
+}
+
+.dlc-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-start;
+}
+
+.dlc-top-row .dlc-mini-section {
+  flex: 0 0 auto;
+  width: 140px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* The narrower boxes: Override and Your Mode */
+.dlc-top-row .dlc-mini-section.dlc-mini-compact {
+  width: 95px;
+}
+
+/* The refresh button */
+.dlc-refresh-icon-btn {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dlc-bg-input);
+  border: 1px solid var(--dlc-border);
+  border-radius: 4px;
+  color: var(--dlc-text-secondary);
+  font-size: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-top: 4px;
+}
+
+.dlc-refresh-icon-btn:hover {
+  background: var(--dlc-border);
+  color: var(--dlc-text-primary);
+}
+
+/* ---- Sections that fold ---- */
+.dlc-section {
+  background: var(--dlc-bg-section);
+  border: 1px solid var(--dlc-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.dlc-bottom-sections .dlc-section {
+  margin: 0 !important;
+}
+
+.dlc-section-header {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(124, 58, 237, 0.1);
+  border-bottom: 1px solid var(--dlc-border);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s ease;
+}
+
+.dlc-section-header:hover {
+  background: rgba(124, 58, 237, 0.2);
+}
+
+.dlc-section-header h3 {
+  margin: 0;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--dlc-text-primary);
+  flex: 1;
+}
+
+.dlc-collapse-btn {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dlc-bg-input);
+  border: 1px solid var(--dlc-border);
+  border-radius: 4px;
+  color: var(--dlc-text-secondary);
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.dlc-collapse-btn:hover {
+  background: var(--dlc-accent);
+  color: white;
+  border-color: var(--dlc-accent);
+}
+
+.dlc-section-content {
+  padding: 12px 14px;
+  transition: max-height 0.3s ease, padding 0.3s ease;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: var(--dlc-bg-dark);
+}
+
+.dlc-section.collapsed .dlc-section-content {
+  display: none;
+}
+
+/* ---- Settings row: its small sections ---- */
+.dlc-mini-section {
+  background: var(--dlc-bg-section);
+  border: 1px solid var(--dlc-border);
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.dlc-mini-section h4 {
+  margin: 0 0 6px 0;
+  font-weight: 600;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--dlc-accent);
+}
+
+/* ---- Switches ---- */
+.dlc-role-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dlc-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dlc-toggle-label {
+  font-size: 10px;
+  color: var(--dlc-text-secondary);
+}
+
+.dlc-toggle-label em {
+  color: var(--dlc-text-muted);
+  font-size: 10px;
+}
+
+.dlc-disabled {
+  opacity: 0.5;
+}
+
+.dlc-switch {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.dlc-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.dlc-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--dlc-bg-input);
+  border: 1px solid var(--dlc-border);
+  border-radius: 18px;
+  transition: 0.3s;
+}
+
+.dlc-slider:before {
+  position: absolute;
+  content: "";
+  height: 12px;
+  width: 12px;
+  left: 2px;
+  bottom: 2px;
+  background-color: var(--dlc-text-muted);
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+.dlc-switch input:checked+.dlc-slider {
+  background-color: var(--dlc-success);
+  border-color: var(--dlc-success);
+}
+
+.dlc-switch input:checked+.dlc-slider:before {
+  transform: translateX(18px);
+  background-color: white;
+}
+
+/* ---- Player Modes ---- */
+.dlc-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+  align-items: stretch;
+  grid-auto-rows: 52px;
+}
+
+.dlc-player-card {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--dlc-bg-input);
+  border: 1px solid var(--dlc-border);
+  border-radius: 6px;
+  transition: border-color 0.2s ease;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.dlc-player-card:hover {
+  border-color: var(--dlc-accent);
+}
+
+.dlc-player-info {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dlc-player-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dlc-text-primary);
+  word-break: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  min-width: 0;
+}
+
+/* The dot showing a player's mode */
+.dlc-mode-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dlc-mode-dot.digital {
+  background: var(--dlc-digital);
+  box-shadow: 0 0 4px var(--dlc-digital);
+}
+
+.dlc-mode-dot.manual {
+  background: var(--dlc-success);
+  box-shadow: 0 0 4px var(--dlc-success);
+}
+
+.dlc-mode-dot.pending {
+  background: var(--dlc-warning);
+  box-shadow: 0 0 4px var(--dlc-warning);
+}
+
+/* The key to the dots' colours */
+.dlc-mode-legend {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  background: var(--dlc-bg-input);
+  border-radius: 4px;
+  font-size: 9px;
+  color: var(--dlc-text-muted);
+}
+
+.dlc-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dlc-legend-item .dlc-mode-dot {
+  width: 8px;
+  height: 8px;
+}
+
+/* The Request Manual and To Digital buttons, shaped like a player's card */
+.dlc-player-action-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+  white-space: nowrap;
+  padding: 0 8px;
+}
+
+.dlc-player-action-card.dlc-btn-success {
+  background: var(--dlc-success);
+}
+
+.dlc-player-action-card.dlc-btn-success:hover {
+  background: var(--dlc-success-hover);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+}
+
+.dlc-player-action-card.dlc-btn-secondary {
+  background: var(--dlc-bg-input);
+  border: 1px solid var(--dlc-border);
+  color: var(--dlc-text-secondary);
+}
+
+.dlc-player-action-card.dlc-btn-secondary:hover {
+  background: var(--dlc-border);
+  color: var(--dlc-text-primary);
+}
+
+/* The Awaiting GM card */
+.dlc-player-pending-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--dlc-warning);
+  font-style: italic;
+}
+
+.dlc-player-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* A card with a revoke corner */
+.dlc-player-card-revokable {
+  position: relative;
+  overflow: visible;
+}
+
+/* The revoke corner */
+.dlc-revoke-corner {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dlc-warning);
+  color: #1a1a1a;
+  border: 1px solid var(--dlc-bg-dark);
+  font-size: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+  padding: 0;
+  line-height: 1;
+  z-index: 2;
+}
+
+.dlc-revoke-corner:hover {
+  background: var(--dlc-warning-hover);
+  transform: scale(1.2);
+}
+
+/* Revoke, in the key */
+.dlc-revoke-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dlc-warning);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.dlc-revoke-dot::after {
+  content: "\00D7";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 7px;
+  color: #1a1a1a;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* ---- Buttons ---- */
+.dlc-btn {
+  padding: 6px 12px;
+  background: var(--dlc-accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dlc-btn:hover {
+  background: var(--dlc-accent-hover);
+  box-shadow: 0 0 12px var(--dlc-accent-glow);
+}
+
+.dlc-btn-sm {
+  padding: 4px 8px;
+  font-size: 10px;
+}
+
+.dlc-btn-success {
+  background: var(--dlc-success);
+}
+
+.dlc-btn-success:hover {
+  background: var(--dlc-success-hover);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+}
+
+.dlc-btn-danger {
+  background: var(--dlc-danger);
+}
+
+.dlc-btn-danger:hover {
+  background: var(--dlc-danger-hover);
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+}
+
+/* ---- Lower sections ---- */
+.dlc-bottom-sections {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---- Pending Requests ---- */
+.dlc-pending-section {
+  border-color: var(--dlc-warning);
+}
+
+.dlc-pending-section .dlc-section-header {
+  background: rgba(245, 158, 11, 0.15);
+}
+
+.dlc-pending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dlc-pending-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--dlc-bg-input);
+  border: 1px solid var(--dlc-warning);
+  border-radius: 6px;
+}
+
+.dlc-pending-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dlc-text-primary);
+}
+
+/* ---- The player panel's line saying the GM has set everyone's dice ---- */
+.dlc-override-lock {
+  text-align: center;
+  padding: 20px;
+  margin-top: 10px;
+  color: var(--dlc-text-muted);
+  font-style: italic;
+  font-size: 12px;
+}
+
+/* ---- Chat cards ---- */
+.dice-link-request {
+  padding: 12px;
+  margin: 5px 0;
+  background: var(--dlc-bg-section);
+  border-left: 4px solid var(--dlc-accent);
+  border-radius: 4px;
+}
+
+.dice-link-request p {
+  margin: 0 0 10px 0;
+  font-size: 13px;
+  color: var(--dlc-text-primary);
+}
+
+.dlc-chat-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.dlc-chat-btn {
+  padding: 6px 12px;
+  background: var(--dlc-accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dlc-chat-btn:hover {
+  background: var(--dlc-accent-hover);
+}
+
+.dlc-chat-approve {
+  background: var(--dlc-success) !important;
+}
+
+.dlc-chat-approve:hover {
+  background: var(--dlc-success-hover) !important;
+}
+
+.dlc-chat-deny {
+  background: var(--dlc-danger) !important;
+}
+
+.dlc-chat-deny:hover {
+  background: var(--dlc-danger-hover) !important;
+}
+
+.dlc-chat-buttons em {
+  color: var(--dlc-text-muted);
+  font-size: 12px;
+  padding: 6px 0;
+}
+
+.dice-link-result {
+  padding: 10px;
+  margin: 5px 0;
+  border-radius: 4px;
+  background: var(--dlc-bg-section);
+}
+
+/* The coloured edge of each result card (request sent, approved, denied) and the
+   APPROVED / DENIED word in the same colour */
+.dice-link-result.dlc-result-sent {
+  border-left: 4px solid #7c3aed;
+}
+
+.dice-link-result.dlc-result-approved {
+  border-left: 4px solid var(--dlc-success);
+}
+
+.dice-link-result.dlc-result-denied {
+  border-left: 4px solid var(--dlc-danger);
+}
+
+.dice-link-result.dlc-result-approved .dlc-result-status {
+  color: var(--dlc-success);
+}
+
+.dice-link-result.dlc-result-denied .dlc-result-status {
+  color: var(--dlc-danger);
+}
+
+.dice-link-result p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dlc-text-primary);
+}
+
+/* ---- The player panel: the GM panel's grid and cards, a little tighter ---- */
+.dlc-player-panel .dlc-bottom-sections {
+  padding-top: 12px;
+}
+
+.dlc-player-panel .dlc-players-grid {
+  gap: 6px;
+  grid-auto-rows: 44px;
+}
+
+/* The player's own card */
+.dlc-player-panel .dlc-player-card-self {
+  padding: 0 8px;
+  gap: 4px;
+}
+
+.dlc-player-panel .dlc-player-card-self .dlc-player-info {
+  gap: 4px;
+}
+
+.dlc-self-indicator {
+  font-size: 10px;
+  color: var(--dlc-accent);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* ---- The panel window ---- */
+.dlc-dialog {
+  background: var(--dlc-bg-dark) !important;
+  min-width: 420px !important;
+  height: auto !important;
+  min-height: unset !important;
+}
+
+/* Its content area scrolls down, not sideways */
+.dlc-dialog .window-content {
+  padding: 0 !important;
+  background: var(--dlc-bg-dark) !important;
+  border: none !important;
+  box-shadow: none !important;
+  height: auto !important;
+  max-height: 85vh !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dlc-border) transparent;
+}
+
+/* ---- The break window ---- */
+
+.dlc-break-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+.dlc-break-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 4px;
+}
+
+.dlc-break-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 0 16px 16px;
+}
+
+.dlc-break-countdown {
+  font-size: 72px;
+  font-weight: 800;
+  color: var(--dlc-text-primary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.dlc-break-players {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dlc-break-players-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--dlc-text-muted);
+}
+
+.dlc-break-player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dlc-break-player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  background: var(--dlc-bg-input);
+  border-radius: 20px;
+  border: 2px solid var(--dlc-danger);
+  transition: border-color 0.2s;
+}
+
+.dlc-break-player.is-back {
+  border-color: var(--dlc-success);
+}
+
+.dlc-break-player-name {
+  font-size: 16px;
+  color: var(--dlc-text-primary);
+}
+
+.dlc-break-status-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.dlc-break-back-btn {
+  flex: 1;
+  padding: 14px 0;
+  font-size: 16px;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+  border: 2px solid #f59e0b;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+
+.dlc-break-back-btn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.25);
+}
+
+.dlc-break-back-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dlc-break-away-btn {
+  flex: 1;
+  padding: 14px 0;
+  font-size: 16px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--dlc-text-muted);
+  border: 2px solid var(--dlc-border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.dlc-break-away-btn:hover:not(:disabled) {
+  border-color: var(--dlc-accent);
+  color: var(--dlc-accent);
+}
+
+.dlc-break-away-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dlc-break-end-btn {
+  width: 100%;
+  padding: 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--dlc-text-muted);
+  border: 2px solid var(--dlc-border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.dlc-break-end-btn:hover {
+  border-color: var(--dlc-danger);
+  color: var(--dlc-danger);
+}
+
+.dlc-break-title-logo {
+  height: 22px;
+  width: auto;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+@keyframes dlc-break-over-flash {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.dlc-break-countdown.break-over {
+  color: #e53935;
+  font-size: 55px;
+  white-space: nowrap;
+  animation: dlc-break-over-flash 1.5s step-start infinite;
+}

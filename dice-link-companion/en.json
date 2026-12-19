@@ -1,0 +1,83 @@
+{
+  "DICE_LINK": {
+    "Title": "Dice Link Companion",
+    "Manual": "Manual",
+    "Digital": "Digital",
+    "Approve": "Approve",
+    "Deny": "Deny",
+
+    "Panel": {
+      "LogoTooltip": "Visit Realm Bridge",
+      "LogoAlt": "Realm Bridge",
+      "Settings": "Settings",
+      "Permissions": "Permissions",
+      "Always": "(always)",
+      "Override": "Override",
+      "YourMode": "Your Mode",
+      "Refresh": "Refresh Panel",
+      "PendingRequests": "Pending Requests ({count})",
+      "PlayerModes": "Player Modes",
+      "Pending": "Pending",
+      "Revoke": "Revoke",
+      "RevokeTooltip": "Revoke manual dice",
+      "You": "(You)",
+      "RequestManual": "Request Manual",
+      "AwaitingGM": "Awaiting GM",
+      "ToDigital": "To Digital"
+    },
+
+    "Notify": {
+      "Connected": "Connected to Dice Link.",
+
+      "RequestSent": "Manual dice request sent to the GM.",
+      "AlreadyManual": "The GM has already set everyone to manual dice.",
+      "CantRequest": "The GM has set everyone to digital dice, so you can't ask for manual dice.",
+      "CantSwitch": "The GM has set everyone to manual dice, so you can't switch to digital.",
+      "SwitchedDigital": "Switched to digital dice.",
+      "ManualOn": "Manual dice mode activated!",
+      "BackToDigital": "The GM has switched you back to digital dice.",
+      "GMSetManual": "The GM has set everyone to manual dice.",
+      "GMSetDigital": "The GM has set everyone to digital dice.",
+      "ChooseOwn": "Everyone can choose their own dice again.",
+
+      "PlayerRequested": "{name} requested manual dice mode.",
+      "Approved": "Approved manual dice for {name}.",
+      "Denied": "Denied manual dice for {name}.",
+      "Revoked": "Revoked manual dice for {name}.",
+      "RoleEnabled": "Manual rolls enabled for {role}.",
+      "RoleDisabled": "Manual rolls disabled for {role}.",
+      "RoleFailed": "Failed to update permission for {role}.",
+      "PanelRefreshed": "Panel refreshed.",
+      "AllManual": "Everyone is now on manual dice.",
+      "AllDigital": "Everyone is now on digital dice.",
+      "YourDiceManual": "Your dice: Manual",
+      "YourDiceDigital": "Your dice: Digital",
+      "OnlyGMApprove": "Only GMs can approve requests.",
+      "OnlyGMDeny": "Only GMs can deny requests.",
+      "PlayerNotFound": "Player not found.",
+
+      "GraphicsMaxToHigh": "Dice Link has changed Foundry's {setting} from {from} to {to}: {from} isn't needed for Dice Link. You can change it back in Foundry's settings if you wish.",
+      "GraphicsLowStart": "Dice Link has turned Foundry's graphics down to suit this computer and keep your dice rolls quick: {setting} {mode}, {fpsSetting} {fps}.",
+      "GraphicsTurnedDown": "Dice Link has turned Foundry's graphics down to keep your dice rolls quick: {setting} {mode}, {fpsSetting} {fps}."
+    },
+
+    "Chat": {
+      "Requesting": "{name} is requesting manual dice mode.",
+      "AnsweredApproved": "Request approved",
+      "AnsweredDenied": "Request denied",
+      "RequestSent": "Your request for manual dice has been sent to the GM.",
+      "Result": "{name}'s request for manual dice has been {status}.",
+      "ResultApproved": "APPROVED",
+      "ResultDenied": "DENIED"
+    },
+
+    "Break": {
+      "Title": "Session is on a break",
+      "Players": "Players",
+      "Back": "I'm Back!",
+      "Away": "Step Away",
+      "End": "End Break",
+      "Over": "BREAK OVER"
+    }
+  }
+}

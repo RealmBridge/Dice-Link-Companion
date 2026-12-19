@@ -1,0 +1,288 @@
+/**
+ * video-feed.js - the players' dice clips over the Foundry screen. Each player's clip has
+ * its own spot; the clip fades out when their roll ends; the dice sound plays as it
+ * starts. Takes this player's own clip from DLA, shows it, and sends it as small pictures to
+ * the other players allowed to see it; shows the other players' clips this player may see
+ * (the rules are in clip-visibility.js).
+ */
+
+import { debug, debugCamera, debugError } from "./debug.js";
+import { onDLAMessage } from "./qwebchannel-client.js";
+import { emitToPlayers, onPlayerMessage } from "./socket.js";
+import { clipGoesToOthers, clipShownToMe } from "./clip-visibility.js";
+import { currentChatVisibility } from "./chat-log.js";
+
+// ---- Each player's clip on screen ----
+//
+// Each player's clip shows in its own fixed spot, so several rolls at once don't cover each
+// other. Spots fill in the order below; a player keeps theirs until they disconnect, and the
+// next player to need one takes the first that's empty.
+
+const SLOT_POSITIONS = [
+  { top: '0', left: '0' },                                      // 0 top-left
+  { bottom: '0', left: '0' },                                   // 1 bottom-left
+  { top: '0', left: '50%', transform: 'translateX(-50%)' },     // 2 top-centre
+  { bottom: '0', left: '50%', transform: 'translateX(-50%)' },  // 3 bottom-centre
+  { top: '0', right: '0' },                                     // 4 top-right
+  { bottom: '0', right: '0' },                                  // 5 bottom-right
+];
+
+let _container = null;                   // single full-screen overlay holding all clips
+const _slots = new Array(6).fill(null);  // slot index -> playerId; persists until disconnect
+const _streams = new Map();              // playerId -> { canvas, ctx, hideTimeout, frameCount, startTime, slot }
+let rollingAudio = null;
+
+function _ensureContainer() {
+  if (_container) return _container;
+  _container = document.createElement('div');
+  _container.id = 'dlc-dice-stream';
+  Object.assign(_container.style, {
+    position: 'fixed', top: '0', left: '0', width: '100vw', height: '100vh',
+    background: 'transparent', border: 'none', zIndex: '9999',
+    overflow: 'hidden', pointerEvents: 'none'
+  });
+  document.body.appendChild(_container);
+  return _container;
+}
+
+// Lowest free spot in priority order; a player already placed keeps their spot.
+function _assignSlot(playerId) {
+  const existing = _slots.indexOf(playerId);
+  if (existing !== -1) return existing;
+  const free = _slots.indexOf(null);
+  if (free !== -1) { _slots[free] = playerId; return free; }
+  return 0; // all six spots taken: share the first
+}
+
+// Whose clip a frame belongs to: the given player, or this user
+const _whose = (playerId) => playerId || game.user?.id || 'self';
+
+// Take a player's clip off the screen now (and the overlay, once no clip is left)
+function _dropStream(playerId) {
+  const s = _streams.get(playerId);
+  if (!s) return;
+  s.canvas.remove();
+  _streams.delete(playerId);
+  if (_streams.size === 0 && _container) { _container.remove(); _container = null; }
+}
+
+function _getOrCreateStream(playerId) {
+  let s = _streams.get(playerId);
+  if (s) return s;
+  const slot = _assignSlot(playerId);
+  _ensureContainer();
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  Object.assign(canvas.style, {
+    position: 'absolute', maxWidth: '32vw', maxHeight: '48vh',
+    width: 'auto', height: 'auto', opacity: '1', transition: 'opacity 0.5s ease',
+    ...SLOT_POSITIONS[slot]
+  });
+  _container.appendChild(canvas);
+  s = { canvas, ctx, hideTimeout: null, frameCount: 0, startTime: null, slot };
+  _streams.set(playerId, s);
+  return s;
+}
+
+function _startRollingSound() {
+  if (rollingAudio) return;
+  const vol = game.settings.get("core", "globalInterfaceVolume") ?? 0.5;
+  rollingAudio = new Audio("sounds/dice.wav");
+  rollingAudio.loop = false;
+  rollingAudio.volume = vol;
+  rollingAudio.play().catch(() => { rollingAudio = null; });
+}
+
+/**
+ * Display one camera-stream frame for a given player, drawn in that player's spot.
+ * Frame is either a raw-RGBA frame with a 4-byte (width,height) header (local, from
+ * DLA) or a WebP data: URL (received from another player over the socket).
+ * @param {string} frameB64
+ * @param {string} [playerId] - whose clip this is (defaults to the local user)
+ */
+function showDiceStreamFrame(frameB64, playerId) {
+  playerId = _whose(playerId);
+  const s = _getOrCreateStream(playerId);
+
+  try {
+    if (frameB64.startsWith('data:')) {
+      // Network frame (WebP data URL from socket) - draw via an Image object.
+      const img = new Image();
+      img.onload = () => {
+        if (s.canvas.width !== img.naturalWidth || s.canvas.height !== img.naturalHeight) {
+          s.canvas.width = img.naturalWidth;
+          s.canvas.height = img.naturalHeight;
+        }
+        // Clear first - frames are mostly transparent, and drawImage composites, so
+        // without clearing, previous frames bleed through the see-through areas.
+        s.ctx.clearRect(0, 0, s.canvas.width, s.canvas.height);
+        s.ctx.drawImage(img, 0, 0);
+      };
+      img.onerror = (e) => debugError('[Camera] WebP frame decode error:', e);
+      if (s.frameCount === 0) {
+        s.startTime = performance.now();
+        debugCamera('stream-start', { player: playerId, slot: s.slot, source: 'network' });
+      }
+      img.src = frameB64;
+    } else {
+      // Local frame (raw RGBA with a 4-byte header from QWebChannel) - putImageData.
+      const binary = atob(frameB64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+      const view = new DataView(bytes.buffer);
+      const w = view.getUint16(0);
+      const h = view.getUint16(2);
+
+      if (s.frameCount === 0) {
+        s.startTime = performance.now();
+        debugCamera('stream-start', { player: playerId, slot: s.slot, width: w, height: h, source: 'local' });
+      }
+
+      if (s.canvas.width !== w || s.canvas.height !== h) { s.canvas.width = w; s.canvas.height = h; }
+      const pixelData = new Uint8ClampedArray(bytes.buffer, 4);
+      s.ctx.putImageData(new ImageData(pixelData, w, h), 0, 0);
+    }
+    s.frameCount++;
+  } catch (e) {
+    debugError('[Camera] Frame decode error:', e);
+  }
+
+  // Cancel this player's pending fade so the clip stays up while frames arrive.
+  if (s.hideTimeout) { clearTimeout(s.hideTimeout); s.hideTimeout = null; s.canvas.style.opacity = '1'; }
+  _startRollingSound();
+}
+
+/**
+ * A player's clip has ended: it fades out after a short pause. They keep their spot.
+ * @param {string} [playerId]
+ */
+function endDiceStream(playerId) {
+  playerId = _whose(playerId);
+  const s = _streams.get(playerId);
+  if (!s) return;
+
+  if (s.startTime !== null && s.frameCount > 0) {
+    const elapsed = (performance.now() - s.startTime) / 1000;
+    debugCamera('stream-end', { player: playerId, frames: s.frameCount, elapsed: elapsed.toFixed(2) + 's' });
+  }
+  s.frameCount = 0;
+  s.startTime = null;
+
+  if (s.hideTimeout) clearTimeout(s.hideTimeout);
+  s.hideTimeout = setTimeout(() => _removeStream(playerId), 2000);
+
+  if (rollingAudio) {
+    rollingAudio.pause();
+    rollingAudio.currentTime = 0;
+    rollingAudio = null;
+  }
+}
+
+function _removeStream(playerId) {
+  const s = _streams.get(playerId);
+  if (!s) return;
+  s.hideTimeout = null;
+  s.canvas.style.opacity = '0';
+  setTimeout(() => {
+    if (_streams.get(playerId) === s) _dropStream(playerId);
+  }, 500);
+}
+
+/**
+ * A player disconnected: free their spot, and take their clip off the screen if it's showing.
+ * @param {string} playerId
+ */
+function freeDiceStreamSlot(playerId) {
+  const i = _slots.indexOf(playerId);
+  if (i !== -1) _slots[i] = null;
+  const s = _streams.get(playerId);
+  if (s?.hideTimeout) clearTimeout(s.hideTimeout);
+  _dropStream(playerId);
+}
+
+/**
+ * This player's own clip as a picture for the other players (a WebP data URL). It's encoded in
+ * the background (toBlob), so it doesn't hold up the roll's result. Calls back with the
+ * picture, or null if there's nothing to send.
+ * @param {(dataUrl: string|null) => void} callback
+ * @param {number} [quality]
+ */
+function encodeSelfStreamWebP(callback, quality = 0.9) {
+  const s = _streams.get(game.user?.id);
+  if (!s || !s.canvas || !s.canvas.width || !s.canvas.height) { callback(null); return; }
+  try {
+    s.canvas.toBlob((blob) => {
+      if (!blob) { callback(null); return; }
+      const reader = new FileReader();
+      reader.onload = () => callback(reader.result);
+      reader.onerror = () => callback(null);
+      reader.readAsDataURL(blob);
+    }, 'image/webp', quality);
+  } catch (e) {
+    debugError('[Camera] WebP encode error:', e);
+    callback(null);
+  }
+}
+
+// ---- This player's own clip, from DLA ----
+//
+// Who may see it (clip-visibility.js has the rules) follows the chat visibility setting:
+// the one DLA's Public / Whisper / Self only buttons set too.
+let clipActive = false;          // a clip is being sent right now
+let clipVisibility = null;       // locked when each clip starts
+let clipToOthers = true;         // whether this clip goes to the other players at all
+
+// The last frame or two can still be encoding when the clip ends. With this set they aren't
+// sent, so they can't arrive after cameraStreamEnd and bring the clip back on other screens.
+let localBroadcastEnded = false;
+
+/**
+ * Take this player's clip from DLA: show it, and send it to the other players allowed to
+ * see it. Show the other players' clips, and free a player's spot when they disconnect.
+ * Called from main.mjs setup.
+ */
+export function setupDiceClips() {
+  // DLA gives the clip to this screen only: show it, and send it on to the other players
+  onDLAMessage("cameraFrame", (frameB64) => {
+    const uid = game.user.id;
+    if (!clipActive) {
+      // First frame of a new clip: who may see it is settled here, for the whole clip
+      clipActive = true;
+      clipVisibility = currentChatVisibility();
+      clipToOthers = clipGoesToOthers(clipVisibility, game.user.isGM);
+      debug("Dice clip visibility", { visibility: clipVisibility || "public", rollerIsGM: game.user.isGM, sentToOthers: clipToOthers });
+    }
+    localBroadcastEnded = false;
+    showDiceStreamFrame(frameB64, uid);
+    if (!clipToOthers) return;   // Self only, or a GM's private roll: nobody else sees it
+    encodeSelfStreamWebP((networkFrame) => {
+      if (networkFrame && !localBroadcastEnded) {
+        emitToPlayers({ action: "cameraFrame", frameB64: networkFrame, visibility: clipVisibility });
+      }
+    });
+  });
+
+  onDLAMessage("cameraStreamEnd", () => {
+    const uid = game.user.id;
+    localBroadcastEnded = true;
+    const wasSent = clipToOthers;
+    clipActive = false;
+    endDiceStream(uid);
+    if (wasSent) emitToPlayers({ action: "cameraStreamEnd" });
+  });
+
+  // Another player's clip. Whose it is comes from the sender, not from what the message says,
+  // and only a picture is ever drawn.
+  onPlayerMessage("cameraFrame", (data, sender) => {
+    if (typeof data.frameB64 !== "string" || !data.frameB64.startsWith("data:image/")) return;
+    if (clipShownToMe(data.visibility, sender.isGM, game.user.isGM)) {
+      showDiceStreamFrame(data.frameB64, sender.id);
+    }
+  });
+  onPlayerMessage("cameraStreamEnd", (data, sender) => endDiceStream(sender.id));
+
+  Hooks.on("userConnected", (user, connected) => {
+    if (!connected) freeDiceStreamSlot(user.id);
+  });
+}
