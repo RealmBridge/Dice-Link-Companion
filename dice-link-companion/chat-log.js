@@ -1,13 +1,15 @@
 /**
  * chat-log.js - the copy of Foundry's chat shown in DLA. Sends each new chat message to
- * DLA (and again whenever it changes), plus the page's styles so it looks the same there;
- * carries out clicks made on a chat card in DLA; posts chat typed in DLA; and keeps
- * Foundry's and DLA's chat visibility (public / whisper / self / GM) in step.
+ * DLA (and again whenever it changes); carries out clicks made on a chat card in DLA; posts
+ * chat typed in DLA; and keeps Foundry's and DLA's chat visibility (public / whisper / self /
+ * GM) in step.
  */
 
 import { sendMessage, getConnectionStatus, onDLAMessage } from "./qwebchannel-client.js";
 import { debug, debugChatLog } from "./debug.js";
 import { normaliseVisibility } from "./clip-visibility.js";
+import { copyCard, cardRound, cardsIn, hiddenRoots } from "./card-copy.js";
+import { sendChatPage, watchChatPage } from "./chat-page.js";
 
 // ---- The cards DLA has, and their clickable parts ----
 
@@ -20,49 +22,11 @@ const _settling = new Map();
 // messageId -> Map<dlaId (number), real DOM element>
 const _interactionMap = new Map();
 
-const CARD = ".chat-message[data-message-id]";
 const TIME_LABEL = ".message-timestamp";
 const DEBOUNCE_MS = 500;
 const NEW_MESSAGE_MS = 120000;   // how long a card DLA doesn't have counts as a new message
 
-// ---- Helpers ----
-
-/** A path on the Foundry server ("/x" or "x") as a full address on the given origin. */
-function toAbsolute(path, origin) {
-  return path.startsWith("/") ? `${origin}${path}` : `${origin}/${path}`;
-}
-
-/**
- * Rewrite relative src/href attributes to absolute URLs using the Foundry origin.
- */
-function makeAbsolute(html) {
-  const origin = window.location.origin;
-  return html.replace(
-    /\b(src|href|data-src)="(?!https?:\/\/|\/\/|data:|#|javascript:)([^"]*)"/g,
-    (match, attr, path) => `${attr}="${toAbsolute(path, origin)}"`
-  );
-}
-
-/**
- * Number a card's clickable parts and keep each number's real element, so a click made in DLA
- * can be carried out on it here. Returns the numbered card's HTML, with full addresses.
- */
-function numberAndSerialize(messageId, li) {
-  li.querySelectorAll('[data-dla-id]').forEach(el => el.removeAttribute('data-dla-id'));
-
-  const elementMap = new Map();
-  let counter = 1;
-
-  li.querySelectorAll('button, select, input, details > summary, [data-action], .collapsible > label, .dice-result')
-    .forEach(el => {
-      const id = counter++;
-      el.setAttribute('data-dla-id', String(id));
-      elementMap.set(id, el);
-    });
-
-  _interactionMap.set(messageId, elementMap);
-  return makeAbsolute(li.outerHTML);
-}
+// ---- Sending a card ----
 
 /**
  * Extract structured roll data from a Foundry ChatMessage for stats recording.
@@ -101,7 +65,9 @@ function sendCard(messageId) {
   const li = ui.chat.element.querySelector(`.chat-message[data-message-id="${messageId}"]`);
   if (!li) return;
 
-  const html = numberAndSerialize(messageId, li);
+  const { html, clickable } = copyCard(li);
+  _interactionMap.set(messageId, clickable);
+  for (const root of hiddenRoots(li)) _watch.observe(root, EVERY_CHANGE);
   const rollData = extractRollData(game.messages.get(messageId));
   const label = li.querySelector(TIME_LABEL);
   const content = (label ? html.replace(label.outerHTML, "") : html) + JSON.stringify(rollData);
@@ -112,6 +78,9 @@ function sendCard(messageId) {
 }
 
 // ---- Watching Foundry's chat log ----
+
+const EVERY_CHANGE = { childList: true, subtree: true, attributes: true, characterData: true };
+const _watch = new MutationObserver(onChatLogChange);
 
 function isNewMessage(messageId) {
   const message = game.messages.get(messageId);
@@ -141,16 +110,13 @@ function onChatLogChange(mutations) {
     // Skip changes to the numbering and to the time label
     if (mutation.attributeName === "data-dla-id" || el?.closest(TIME_LABEL)) continue;
 
-    const card = el?.closest(CARD);
+    const card = cardRound(target);
     if (card) {
       changed.add(card.dataset.messageId);
       continue;
     }
     for (const node of mutation.addedNodes) {
-      if (node.nodeType !== Node.ELEMENT_NODE) continue;
-      for (const li of node.matches(CARD) ? [node] : node.querySelectorAll(CARD)) {
-        drawn.add(li.dataset.messageId);
-      }
+      for (const li of cardsIn(node)) drawn.add(li.dataset.messageId);
     }
   }
 
@@ -168,8 +134,7 @@ function watchChatLog() {
     Hooks.once("renderChatLog", watchChatLog);
     return;
   }
-  new MutationObserver(onChatLogChange)
-    .observe(ui.chat.element, { childList: true, subtree: true, attributes: true, characterData: true });
+  _watch.observe(ui.chat.element, EVERY_CHANGE);
 }
 
 // ---- Clicks on a chat card in DLA ----
@@ -216,215 +181,6 @@ function handleChatInteraction({ messageId, dlaId, event, value }) {
   }
 
   debugChatLog(`chatInteraction: fired ${event} on dlaId=${dlaId} in message ${messageId}`);
-}
-
-// ---- The page's styles, for DLA ----
-
-/**
- * Rewrite relative url() and bare @import addresses in CSS text as absolute ones: from baseUrl (the
- * CSS file's own address), or from the origin if there's none.
- */
-function makeAbsoluteCss(css, origin, baseUrl) {
-  const resolveRelative = (path) => {
-    if (baseUrl) {
-      try { return new URL(path, baseUrl).href; } catch(e) {}
-    }
-    return toAbsolute(path, origin);
-  };
-  css = css.replace(
-    /url\((['"]?)(?!https?:\/\/|\/\/|data:|#)([^'")\s]+)\1\)/g,
-    (match, quote, path) => `url(${quote}${resolveRelative(path)}${quote})`
-  );
-  css = css.replace(
-    /@import\s+(['"])(?!https?:\/\/|\/\/)([^'"]+)\1/g,
-    (match, quote, path) => `@import ${quote}${resolveRelative(path)}${quote}`
-  );
-  return css;
-}
-
-/** Replace each woff2 font address in the CSS with the font itself (a base64 data URI). */
-async function embedFontDataUris(css) {
-  const fontFaceRegex = /@font-face\s*\{[^}]+\}/gi;
-  const woff2UrlRegex = /url\((['"]?)(https?:\/\/[^'")\s]+\.woff2)\1\)/i;
-  const uniqueUrls = new Set();
-  let m;
-  while ((m = fontFaceRegex.exec(css)) !== null) {
-    const urlMatch = woff2UrlRegex.exec(m[0]);
-    if (urlMatch) uniqueUrls.add(urlMatch[2]);
-  }
-  if (uniqueUrls.size === 0) return css;
-
-  const urlToDataUri = new Map();
-  for (const url of uniqueUrls) {
-    const shortName = url.split('/').pop();
-    try {
-      const resp = await fetch(url);
-      if (!resp.ok) {
-        debugChatLog(`embedFontDataUris: fetch failed ${resp.status} for ${shortName}`);
-        continue;
-      }
-      const buf = await resp.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += 8192) {
-        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 8192, bytes.length)));
-      }
-      urlToDataUri.set(url, `data:font/woff2;base64,${btoa(binary)}`);
-      debugChatLog(`embedFontDataUris: embedded ${shortName} (${bytes.length} bytes)`);
-    } catch (e) {
-      debugChatLog(`embedFontDataUris: error for ${shortName}: ${String(e)}`);
-    }
-  }
-  if (urlToDataUri.size === 0) return css;
-
-  return css.replace(
-    /url\((['"]?)(https?:\/\/[^'")\s]+\.woff2)\1\)/g,
-    (match, quote, url) => {
-      const dataUri = urlToDataUri.get(url);
-      return dataUri ? `url(${dataUri})` : match;
-    }
-  );
-}
-
-/**
- * Fetch one same-origin stylesheet and add it, made self-contained, to styleTexts.
- * @param {string} url - the stylesheet's address
- * @param {string} kind - "sheet" or "@import", for the log
- */
-async function addSameOriginCss(url, kind, origin, styleTexts) {
-  const urlPath = (() => { try { return new URL(url).pathname; } catch(e) { return url; } })();
-  try {
-    if (new URL(url).origin !== origin) {
-      debugChatLog(`sendChatSetup: skipping cross-origin ${kind}: ${urlPath}`);
-      return;
-    }
-    const response = await fetch(url);
-    if (!response.ok) {
-      debugChatLog(`sendChatSetup: fetch failed (${response.status}) for ${kind}: ${urlPath}`);
-      return;
-    }
-    const text = await response.text();
-    if (text && text.trim()) {
-      styleTexts.push(await embedFontDataUris(makeAbsoluteCss(text.trim(), origin, url)));
-      debugChatLog(`sendChatSetup: fetched ${kind} ${urlPath} (${text.length} bytes)`);
-    } else {
-      debugChatLog(`sendChatSetup: empty response for ${kind}: ${urlPath}`);
-    }
-  } catch (e) {
-    debugChatLog(`sendChatSetup: error fetching ${kind} ${urlPath}: ${String(e)}`);
-  }
-}
-
-/**
- * Collect the Foundry page's CSS, the values of its custom properties and its body classes, and
- * send them to DLA. The CSS comes from the page's <style> elements, its same-origin <link>
- * stylesheets, the files those <style> elements pull in with @import, and @font-face rules built by
- * scripts.
- */
-async function sendChatSetup() {
-  const origin = window.location.origin;
-
-  const styleTexts = [];
-
-  // The addresses of the stylesheets the page links to
-  const alreadyFetched = new Set(
-    Array.from(document.styleSheets)
-      .filter(s => s.href)
-      .map(s => s.href.split('?')[0])
-  );
-  // The files the <style> blocks pull in with @import
-  const importRegex = /(?:^|\n)\s*@import\s+(['"])(?!https?:\/\/|\/\/|data:)([^'"]+)\1/g;
-  const importUrlsToFetch = [];
-
-  // Collect inline <style> element text, noting the files each one @imports
-  for (const sheet of document.styleSheets) {
-    if (sheet.href) continue;
-    const text = sheet.ownerNode?.textContent;
-    if (!text) continue;
-    importRegex.lastIndex = 0;
-    let match;
-    while ((match = importRegex.exec(text)) !== null) {
-      const absolute = toAbsolute(match[2].split('?')[0], origin);
-      if (!alreadyFetched.has(absolute)) {
-        importUrlsToFetch.push(absolute);
-        alreadyFetched.add(absolute);
-      }
-    }
-    try {
-      if (text.trim()) {
-        styleTexts.push(await embedFontDataUris(makeAbsoluteCss(text.trim(), origin)));
-      }
-    } catch (e) {
-      // a block that can't be converted is left out
-    }
-  }
-
-  // Then the stylesheets the page links to
-  for (const sheet of document.styleSheets) {
-    if (!sheet.href) continue;
-    await addSameOriginCss(sheet.href, "sheet", origin, styleTexts);
-  }
-
-  // Then the @import files
-  for (const url of importUrlsToFetch) {
-    await addSameOriginCss(url, "@import", origin, styleTexts);
-  }
-
-  // Then the @font-face rules of stylesheets built by scripts
-  {
-    const fontFaceBlocks = [];
-    for (const sheet of document.styleSheets) {
-      if (sheet.href) continue;
-      const textLen = sheet.ownerNode?.textContent?.length ?? 0;
-      if (textLen > 0) continue;
-      let rules;
-      try { rules = Array.from(sheet.cssRules || []); } catch (e) { continue; }
-      for (const rule of rules) {
-        if (rule.type === CSSRule.FONT_FACE_RULE) {
-          fontFaceBlocks.push(rule.cssText);
-        }
-      }
-    }
-    if (fontFaceBlocks.length > 0) {
-      styleTexts.push(await embedFontDataUris(fontFaceBlocks.join('\n')));
-      debugChatLog(`sendChatSetup: collected ${fontFaceBlocks.length} @font-face rules from stylesheets built by scripts`);
-    }
-  }
-
-  // The value of every CSS variable those styles name, read from the element Foundry's theme is
-  // set on (the body if there is none)
-  const cssVars = {};
-  const varNamesInCss = new Set();
-  const varNameRegex = /\B(--[\w-]+)\s*:/g;
-  for (const text of styleTexts) {
-    varNameRegex.lastIndex = 0;
-    let m;
-    while ((m = varNameRegex.exec(text)) !== null) varNamesInCss.add(m[1]);
-  }
-  const themeEl = document.querySelector('.themed') || document.body;
-  const computed = getComputedStyle(themeEl);
-  for (const name of varNamesInCss) {
-    const val = computed.getPropertyValue(name).trim();
-    if (val) cssVars[name] = val;
-  }
-
-  const bodyClasses = Array.from(document.body.classList);
-  const rootFontSize = getComputedStyle(document.documentElement).fontSize;
-
-  // Foundry's sidebar width: its CSS variable where the page's root has it, otherwise 300
-  const sidebarWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width')) || 300;
-
-  debugChatLog(`sendChatSetup: ${styleTexts.length} style blocks, ${Object.keys(cssVars).length} vars, ${bodyClasses.length} body classes, rootFontSize=${rootFontSize}, sidebarWidth=${sidebarWidth}`);
-
-  let interfaceTheme = '';
-  try {
-    const uiConfig = game.settings.get('core', 'uiConfig');
-    interfaceTheme = uiConfig?.colorScheme?.interface || '';
-  } catch (e) {}
-  if (!interfaceTheme) {
-    interfaceTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  sendMessage({ type: "chatSetup", styleTexts, cssVars, bodyClasses, rootFontSize, sidebarWidth, interfaceTheme });
 }
 
 // ---- Chat visibility, kept the same in Foundry and DLA ----
@@ -483,6 +239,7 @@ function _watchFoundryChatMode() {
 /** Start sending Foundry's chat to DLA, and take DLA's clicks, chat and visibility buttons. */
 export function setupChatLog() {
   watchChatLog();
+  watchChatPage();
 
   onDLAMessage("chatInteraction", handleChatInteraction);
 
@@ -511,10 +268,9 @@ export function setupChatLog() {
   debug("Chat log: watching Foundry's chat");
 }
 
-/** Send the page's styles, then tell DLA to start its chat panel, empty. */
+/** Send the page the chat sits in, then tell DLA to start its chat panel, empty. */
 export async function startDLAChat() {
-  debugChatLog("startDLAChat: sending chatSetup then chatInit");
-  await sendChatSetup();
+  await sendChatPage();
   sendMessage({ type: "chatInit" });
   _sent.clear();
 }

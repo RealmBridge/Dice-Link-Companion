@@ -41,6 +41,7 @@ const TO_DLA = {
   chatMessage: "receiveChatMessage",
   chatInit: "receiveChatMessage",
   chatSetup: "receiveChatMessage",
+  chatParts: "receiveChatMessage",
   chatVisibilityState: "receiveChatMessage",
   foundryPerformance: "receiveFoundryPerformance",   // Foundry's graphics settings and changes to them
   timeVision: "receiveVisionTimingRequest",          // how fast is DLA's dice reading going?
