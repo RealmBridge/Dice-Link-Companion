@@ -1,21 +1,15 @@
 /**
- * clip-visibility.js - who may see a player's dice clip.
- * video-feed.js uses these rules when it sends this player's clip and shows the others'.
- *
- * The chat visibility (Foundry 14's "messageMode", 13's "rollMode", which DLA's Public /
- * Whisper / Self only buttons set too) decides who sees the clip:
+ * clip-visibility.js - who may see a player's dice clip, decided by the chat visibility:
  *
  *   Who rolls | Visibility          | Who sees the clip
- *   ----------+---------------------+------------------------------------------
+ *   ----------+---------------------+---------------------------
  *   anyone    | public              | everyone
  *   player    | gm (Whisper)        | that player and the GM
- *   player    | blind               | that player and the GM (the roller always sees
- *             |                     | their own clip, so the same as Whisper)
+ *   player    | blind               | that player and the GM
  *   player    | self (Self only)    | only that player
  *   GM        | gm / blind / self   | only the GM
  *
- * The roller always sees their own clip. A clip message without a visibility (from an older
- * DLC) is shown to everyone. Nothing here calls Foundry.
+ * A clip with no visibility is shown to everyone.
  */
 
 const NORMALISE = {
@@ -25,8 +19,9 @@ const NORMALISE = {
   self: "self", selfroll: "self",
 };
 
-/** Map any Foundry roll/message mode name (v13 "gmroll", v14 "gm", ...) to one of
- *  public / gm / blind / self, or null if unknown. */
+/**
+ * Turn any Foundry roll or message mode name into public / gm / blind / self, or null if unknown.
+ */
 export function normaliseVisibility(mode) {
   return NORMALISE[String(mode ?? "").trim().toLowerCase()] || null;
 }

@@ -1,8 +1,6 @@
 /**
- * approval.js - manual dice by permission, on every screen involved: a player asking for
- * manual dice, the GM's Approve / Deny, the GM taking it away again (Revoke), and a player
- * switching back to digital. The chat card buttons, the DLC panel buttons and the Approve /
- * Deny buttons in the Dice Link App all call the functions here.
+ * approval.js - manual dice by permission: a player asking for manual dice, the GM's Approve, Deny
+ * and Revoke, and a player switching back to digital.
  */
 
 import { PLAYER_MODES, GLOBAL_OVERRIDE_MODES } from "./constants.js";
@@ -76,7 +74,7 @@ async function answerManualRequest(playerId, approved) {
 
   const player = game.users.get(playerId);
   if (!player) {
-    // No longer a user in this world: its request can only be cleared
+    // Clear the request of a player who is no longer in this world
     await clearPendingRequest(playerId);
     ui.notifications.error(game.i18n.localize("DICE_LINK.Notify.PlayerNotFound"));
     return;
@@ -138,7 +136,7 @@ async function receiveManualRequest(data, sender) {
   ui.notifications.warn(game.i18n.format("DICE_LINK.Notify.PlayerRequested", { name: sender.name }));
 }
 
-/** A player switched back to digital: the GM's screen saves it (players can't save it). */
+/** A player switched back to digital: the GM's screen saves it. */
 async function receiveSwitchToDigital(data, sender) {
   if (!game.user.isGM || !overrideAllowsSwitchToDigital()) return;
   if (getPlayerMode(sender.id) !== PLAYER_MODES.DIGITAL) await setPlayerMode(sender.id, PLAYER_MODES.DIGITAL);
@@ -161,8 +159,8 @@ function receiveRevoke({ playerId }) {
 // ---- Setup ----
 
 /**
- * Hook up the Approve / Deny buttons on the chat cards and, for the GM, in DLA's player
- * list, and the messages each screen receives about manual dice. Called from main.mjs setup.
+ * Hook up the Approve / Deny buttons on the chat cards and, for the GM, in DLA's player list, and
+ * the messages each screen receives about manual dice.
  */
 export function setupApprovalButtons() {
   for (const [button, answer] of [[".dlc-chat-approve", approveManualRequest], [".dlc-chat-deny", denyManualRequest]]) {
@@ -173,7 +171,7 @@ export function setupApprovalButtons() {
     });
   }
 
-  // The GM pressed Approve / Deny in DLA's player list: same as the chat card buttons
+  // The GM pressed Approve / Deny in DLA's player list
   if (game.user?.isGM) {
     onDLAMessage("playerModeAction", ({ action, playerId }) => {
       debug("Player mode action from DLA", { action, playerId });
@@ -189,11 +187,7 @@ export function setupApprovalButtons() {
   onPlayerMessage("revokeMode", receiveRevoke, { from: "gm" });
 }
 
-/**
- * Whether an Approve / Deny button is on one of DLC's own request cards: a chat message
- * a GM's screen posted (chat.js). A player can put lookalike buttons in their own chat
- * message; those do nothing.
- */
+/** Whether an Approve / Deny button is on a request card posted by a GM's screen (chat.js). */
 function onDLCRequestCard(button) {
   const messageId = button.closest("[data-message-id]")?.dataset.messageId;
   return game.messages.get(messageId)?.author?.isGM === true;

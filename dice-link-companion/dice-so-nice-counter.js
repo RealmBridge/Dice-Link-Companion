@@ -1,20 +1,16 @@
 /**
- * dice-so-nice-counter.js - keeps Dice So Nice's sidebar counter from holding up the Foundry page.
- * Dice So Nice's sidebar tab shows its 3D dice's draw calls, triangles and textures, and rewrites those three numbers
- * every second, whether or not anyone can see the tab. Each rewrite makes the browser work out the look of the whole
- * Foundry page again, which can take 0.1 to 0.2 s of every second. Here the numbers are only rewritten while the tab is
- * open (the sidebar's open tab with the sidebar expanded, or the tab popped out); open it and they come back within a
- * second. Nothing else of Dice So Nice changes.
+ * dice-so-nice-counter.js - Dice So Nice's sidebar counter (its 3D dice's draw calls, triangles and
+ * textures): rewrites the numbers only while its tab is open.
  */
 
-/** Started from main.mjs once the game is ready (Dice So Nice has set up its tab by then). */
+/** Make Dice So Nice's counter rewrite its numbers only while its tab is open. */
 export function setupDiceSoNiceCounter() {
   if (!game.modules.get("dice-so-nice")?.active) return;
-  const tab = CONFIG.ui?.["dice-so-nice"];   // Dice So Nice's sidebar tab (none when its tab is switched off)
+  const tab = CONFIG.ui?.["dice-so-nice"];   // Dice So Nice's sidebar tab
   const rewrite = tab?.prototype?._updateStatsFooter;
-  if (typeof rewrite !== "function" || rewrite.dlcOnlyWhenOpen) return;   // a Dice So Nice without this part, or already done
+  if (typeof rewrite !== "function" || rewrite.dlcOnlyWhenOpen) return;   // no counter to change, or already changed
   const onlyWhenOpen = function (...args) {
-    // Foundry's sidebar tab says whether it's the open one (13 and 14); if it can't say, always rewrite
+    // Always rewrite if the tab doesn't say whether it's open
     if (typeof this.active !== "boolean") return rewrite.apply(this, args);
     const open = this.isPopout || (this.active && ui.sidebar?.expanded !== false);
     if (open) return rewrite.apply(this, args);

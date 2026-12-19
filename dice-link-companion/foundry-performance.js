@@ -1,37 +1,28 @@
 /**
- * foundry-performance.js - turns Foundry's graphics down when they slow Dice Link's dice reading.
- *
- * Drawing Foundry's map is the heaviest work running beside Dice Link, and its frame rate makes the most difference;
- * Foundry's Low Performance Mode helps further.
- *   - Maximum is turned down to High, once per computer: a player who puts it back keeps it, unless the reading falls
- *     behind.
- *   - A low-powered computer (a laptop with graphics built into its processor, as Dice Link reports) starts at Low and
- *     10 frames a second.
- *   - DLC asks Dice Link how fast its dice reading is going, whether or not anyone is rolling: 2 minutes after
- *     connecting, 2 minutes after each turn-down, then every 10 minutes once it's fast enough or nothing is left to
- *     turn down. Dice Link also reports after every roll. Slower than 0.25 s a picture: Foundry goes to Low and its
- *     frame rate down by 10, never below 10 and never back up.
- *   - The player gets a note for each change, the turning-down one only the first time in a session. Once everything is
- *     down and it's still too slow, Dice Link is told, so it can tell the player what's slowing their computer down.
- * Changing these settings from code only redraws Foundry's map; Foundry asks to reload only from its own settings
- * window. Each change, DLC's or the player's, is also told to Dice Link, for its log and problem reports.
+ * foundry-performance.js - turns Foundry's graphics down when they slow Dice Link's dice reading:
+ *   - Maximum is turned down to High, once per computer.
+ *   - A low-powered computer, as Dice Link reports, starts at Low and 10 frames a second.
+ *   - DLC asks Dice Link how fast its dice reading is going: 2 minutes after connecting, 2 minutes after each turn-down,
+ *     then every 10 minutes. Slower than 0.25 s a picture: Foundry goes to Low and its frame rate down by 10, never below 10
+ *     and never back up.
+ *   - The player gets a note for each change, the turning-down one only the first time in a session.
+ *   - Each change, DLC's or the player's, is told to Dice Link, and so is having nothing left to turn down.
  */
 
 import { canSend, onDLAMessage, onConnectionChange, sendMessage } from "./qwebchannel-client.js";
 import { debug, debugError } from "./debug.js";
 
 const SLOW_MS = 250;                    // Dice Link's reading slower than this a picture: turn Foundry down
-const CHANCE_MS = 2 * 60 * 1000;        // time for the game to load, and each turn-down to settle, before the next look
+const CHANCE_MS = 2 * 60 * 1000;        // how long after connecting, and after each turn-down, before the next look
 const STEADY_MS = 10 * 60 * 1000;       // between looks once it's fast enough, or nothing is left to turn down
 const CLOCK_MS = 10 * 1000;             // how often DLC sees whether a look is due
 const STEP_FPS = 10;                    // each turn-down: this many frames a second fewer
 const LOWEST_FPS = 10;                  // Foundry's own lowest
 
-// Maximum is turned down only once on a computer: a player who then puts it back has chosen it. Kept in
-// this browser's own storage, as Foundry keeps its client settings.
+// This browser's record that Maximum has been turned down on this computer
 const MAXIMUM_TURNED_DOWN_KEY = "dice-link-companion.maximumTurnedDown";
 
-let maximumDoneHere = false;   // the same for this session, if the browser doesn't keep it
+let maximumDoneHere = false;   // the same, for this session
 
 /** Whether Maximum has been turned down on this computer before. */
 function maximumDoneBefore() {
@@ -43,10 +34,10 @@ function rememberMaximumDone() {
   try { localStorage.setItem(MAXIMUM_TURNED_DOWN_KEY, "yes"); } catch (e) { /* remembered for this session only */ }
 }
 
-let settledAt = Infinity;      // from when a reading counts: the game has loaded and the last turn-down has had its chance
+let settledAt = Infinity;      // from when a reading counts
 let nextLook = Infinity;       // when DLC next asks Dice Link for a reading
 let toldTurnedDown = false;    // the turning-down note has been shown this session
-let changing = false;          // DLC is changing Foundry's settings now (so the change isn't the player's)
+let changing = false;          // DLC is changing Foundry's settings now
 let lookTimer = null;
 
 const modes = () => CONST.CANVAS_PERFORMANCE_MODES;
@@ -150,7 +141,7 @@ async function computerClass(m) {
 
 // ---- How fast Dice Link's reading is going ----
 
-/** Ask Dice Link for a reading once one is due; if its dice reading isn't ready yet, ask again in 2 minutes. */
+/** Ask Dice Link for a reading once one is due, and again 2 minutes later if none comes. */
 function askWhenDue() {
   if (Date.now() < nextLook || !canSend("timeVision")) return;
   nextLook = Date.now() + CHANCE_MS;
@@ -165,7 +156,7 @@ async function visionPace(m) {
   nextLook = now + STEADY_MS;
   if (ms <= SLOW_MS) return;
   try {
-    settledAt = now + CHANCE_MS;   // before the change, so a reading arriving during it doesn't turn down twice
+    settledAt = now + CHANCE_MS;   // no reading counts until this turn-down has settled
     if (await turnDown(Math.max(LOWEST_FPS, current().fps - STEP_FPS))) {
       nextLook = settledAt;
       if (!toldTurnedDown) {
@@ -181,7 +172,7 @@ async function visionPace(m) {
   }
 }
 
-/** Start: listen for Dice Link's reports and its connecting. Called once from main.mjs. */
+/** Start: listen for Dice Link's reports and its connecting. */
 export function setupFoundryPerformance() {
   onDLAMessage("computerClass", computerClass);
   onDLAMessage("visionPace", visionPace);

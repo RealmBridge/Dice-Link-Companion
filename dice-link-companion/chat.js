@@ -1,8 +1,6 @@
 /**
- * chat.js - DLC's chat cards for manual dice requests: the GM's card with Approve / Deny
- * buttons, the player's "request sent" card, and the "approved / denied" card. The
- * buttons are handled in approval.js. The words come from DLC's language files; a player's
- * name and id go in as plain text (foundry.utils.escapeHTML).
+ * chat.js - DLC's chat cards for manual dice requests: the GM's card with Approve / Deny buttons,
+ * the player's "request sent" card, and the "approved / denied" card.
  */
 
 // The GMs' user IDs, for the cards whispered to them

@@ -1,9 +1,8 @@
 /**
- * main.mjs - the starting point of Dice Link Companion (DLC), by Realm Bridge. Foundry 13 and 14.
- * Registers the settings, adds the D20 button that opens the DLC panel, starts every other
- * DLC script, and connects to the Dice Link App (DLA). When the connection comes or goes
- * it tells the scripts concerned: this user's dice, the chat copy and the player list.
- * Everything else (including what each script does with DLA's messages) is in its own script.
+ * main.mjs - the starting point of Dice Link Companion (DLC), by Realm Bridge: registers the
+ * settings, adds the D20 button that opens the DLC panel, starts every other DLC script, and
+ * connects to the Dice Link App (DLA). When the connection comes or goes it updates this user's
+ * dice, the chat copy and the player list.
  */
 
 import { ASYNC_OPERATION_DELAY_MS } from "./constants.js";
@@ -29,7 +28,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
   controls.tokens.tools.diceLinkCompanion = {
     name: "diceLinkCompanion",
-    title: "DICE_LINK.Title",   // Foundry looks this key up in the language file
+    title: "DICE_LINK.Title",   // its key in the language file
     icon: "fa-solid fa-dice-d20",
     button: true,
     visible: true,
@@ -55,10 +54,9 @@ Hooks.once("init", async () => {
  */
 Hooks.once("ready", async () => {
   try {
-    // Each player's mode setting (the players are known by now)
+    // Each player's mode setting
     registerPlayerModeSettings();
-    // The same for a player added later (e.g. joining through a Forge invite), so the GM can
-    // approve them without reloading. They show in the panel and DLA's player list at once.
+    // The same for a player added later, shown at once in the panel and DLA's player list
     Hooks.on("createUser", (user) => {
       registerPlayerModeSetting(user.id);
       modesChanged();
@@ -67,8 +65,7 @@ Hooks.once("ready", async () => {
     // A short pause before the scripts start
     await new Promise(resolve => setTimeout(resolve, ASYNC_OPERATION_DELAY_MS));
 
-    // Start each script (each one also registers for the messages it handles, from DLA
-    // and from the other players' screens)
+    // Start each script
     setupSocketListeners();
     setupApprovalButtons();
     setupPanelMessages();
@@ -81,9 +78,7 @@ Hooks.once("ready", async () => {
     setupDiceSoNiceCounter();
     setupFoundryPerformance();
 
-    // Connect to DLA, if Foundry is running inside the Dice Link App (without it DLC still
-    // runs: the panel, manual dice typed into Foundry, and so on). The "Connected" notice
-    // comes from the connection change below.
+    // Connect to DLA, if Foundry is running inside it
     connectToDLA();
 
     // The link to DLA came or went: this user's dice follow it, and DLA gets the chat and players

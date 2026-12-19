@@ -1,9 +1,8 @@
 /**
- * dice-panel.js - the DLC panel (opened from the D20 button in Foundry's scene controls):
- * the panel window itself, opening it, refreshing it, and every button and switch on it,
- * for the GM panel and the player panel, including what the other screens do when the GM
- * changes the group override. The panel's HTML comes from ui-templates.js.
- * Also sends DLA the player list for its own Player Modes list, whenever a mode or a request changes.
+ * dice-panel.js - the DLC panel (opened from the D20 button in Foundry's scene controls): the panel
+ * window itself, opening it, refreshing it, and every button and switch on it, for the GM panel and
+ * the player panel, including what the other screens do when the GM changes the group override.
+ * Also sends DLA the player list for its own Player Modes list.
  */
 
 import { ROLE_NAME_KEYS, GLOBAL_OVERRIDE_MODES, PLAYER_MODES } from "./constants.js";
@@ -66,7 +65,7 @@ class DiceLinkCompanionApp extends ApplicationV2 {
       height: "auto"
     },
     window: {
-      title: "DICE_LINK.Title",   // Foundry looks this key up in the language file
+      title: "DICE_LINK.Title",   // its key in the language file
       resizable: true,
       minimizable: true,
       positioned: true
@@ -112,9 +111,8 @@ class DiceLinkCompanionApp extends ApplicationV2 {
 // ---- Opening and redrawing the panel ----
 
 /**
- * Send DLA the player list for its Player Modes list: every player's mode and whether
- * their request is waiting (the same list the panel shows), with their character's name
- * and portrait.
+ * Send DLA the player list for its Player Modes list: every player's mode, whether their request is
+ * waiting, and their character's name and portrait.
  */
 export function sendPlayerModesToDLA() {
   const globalOverride = getGlobalOverride();
@@ -145,8 +143,8 @@ export function sendPlayerModesToDLA() {
 }
 
 /**
- * Listen for a GM changing the group override on their screen: switch this screen's dice to
- * match, and tell the player. Called from main.mjs setup.
+ * Listen for a GM changing the group override on their screen: switch this screen's dice to match,
+ * and tell the player.
  */
 export function setupPanelMessages() {
   onPlayerMessage("globalOverride", ({ mode }) => {
@@ -156,10 +154,7 @@ export function setupPanelMessages() {
   }, { from: "gm" });
 }
 
-/**
- * Players' modes or requests were saved (settings.js calls this on every screen): send DLA
- * the player list and redraw the panel.
- */
+/** Players' modes or requests were saved: send DLA the player list and redraw the panel. */
 export function modesChanged() {
   sendPlayerModesToDLA();
   refreshPanel();
@@ -198,7 +193,7 @@ export function openPanel() {
     try {
       panelDialog.close();
     } catch (e) {
-      // it may be closed already
+      // already closed
     }
   }
 
@@ -257,7 +252,7 @@ function attachGMPanelListeners(html) {
   });
 
   // Group override switches: ticking Manual or Digital forces every player into it; unticking
-  // returns them to their own setting. The GM's own dice follow Your Mode, not this.
+  // returns them to their own setting
   html.find(".dlc-override-manual, .dlc-override-digital").change(async function() {
     const forced = $(this).hasClass("dlc-override-manual")
       ? GLOBAL_OVERRIDE_MODES.FORCE_ALL_MANUAL : GLOBAL_OVERRIDE_MODES.FORCE_ALL_DIGITAL;
@@ -297,8 +292,7 @@ function attachGMPanelListeners(html) {
 function attachPlayerPanelListeners(html) {
   attachSectionToggles(html);
 
-  // Request Manual and To Digital (approval.js). The GM's screen saves the change, and the
-  // panel redraws when that save arrives (settings.js).
+  // Request Manual and To Digital
   html.find(".dlc-player-request").click(function() {
     playerRequestManual();
   });

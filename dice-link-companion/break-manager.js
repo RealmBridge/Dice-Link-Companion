@@ -1,9 +1,8 @@
 /**
- * break-manager.js - session breaks started from DLA's GM timer: pauses Foundry, shows
- * every player the break window (countdown, who is back, I'm Back! / Step Away, and End
- * Break for the GM), and keeps it in step across the players' screens. Only a GM starts or
- * ends a break; each player marks only themselves back or away; the names shown come from
- * Foundry's user list, as plain text.
+ * break-manager.js - session breaks started from DLA's GM timer: pauses Foundry, shows every player
+ * the break window (countdown, who is back, I'm Back! / Step Away, and End Break for the GM), and
+ * keeps it in step across the players' screens. Only a GM starts or ends a break; each player marks
+ * only themselves back or away.
  */
 
 import { MODULE_ID } from "./constants.js";
@@ -27,7 +26,7 @@ class BreakOverlayApp extends ApplicationV2 {
     id: "dlc-break-overlay",
     classes: ["dlc-break-app"],
     window: {
-      title: "DICE_LINK.Break.Title",   // Foundry looks this key up in the language file
+      title: "DICE_LINK.Break.Title",   // its key in the language file
       resizable: false,
       minimizable: false,
     },
@@ -169,8 +168,8 @@ class BreakOverlayApp extends ApplicationV2 {
 // ---- Starting, marking and ending a break ----
 
 /**
- * Start a break when the GM starts one from DLA's timer, and keep each screen's break
- * window in step with the others. Called from main.mjs setup.
+ * Start a break when the GM starts one from DLA's timer, and keep each screen's break window in
+ * step with the others.
  */
 export function setupBreaks() {
   onDLAMessage("startBreak", handleStartBreak);

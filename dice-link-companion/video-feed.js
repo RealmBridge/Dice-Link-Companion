@@ -1,9 +1,8 @@
 /**
- * video-feed.js - the players' dice clips over the Foundry screen. Each player's clip has
- * its own spot; the clip fades out when their roll ends; the dice sound plays as it
- * starts. Takes this player's own clip from DLA, shows it, and sends it as small pictures to
- * the other players allowed to see it; shows the other players' clips this player may see
- * (the rules are in clip-visibility.js).
+ * video-feed.js - the players' dice clips over the Foundry screen. Each player's clip has its own
+ * spot; the clip fades out when their roll ends; the dice sound plays as it starts. Takes this
+ * player's own clip from DLA, shows it, and sends it as small pictures to the other players allowed
+ * to see it; shows the other players' clips this player may see.
  */
 
 import { debug, debugCamera, debugError } from "./debug.js";
@@ -14,9 +13,8 @@ import { currentChatVisibility } from "./chat-log.js";
 
 // ---- Each player's clip on screen ----
 //
-// Each player's clip shows in its own fixed spot, so several rolls at once don't cover each
-// other. Spots fill in the order below; a player keeps theirs until they disconnect, and the
-// next player to need one takes the first that's empty.
+// Each player's clip shows in its own fixed spot. Spots fill in the order below; a player keeps theirs
+// until they disconnect.
 
 const SLOT_POSITIONS = [
   { top: '0', left: '0' },                                      // 0 top-left
@@ -113,8 +111,7 @@ function showDiceStreamFrame(frameB64, playerId) {
           s.canvas.width = img.naturalWidth;
           s.canvas.height = img.naturalHeight;
         }
-        // Clear first - frames are mostly transparent, and drawImage composites, so
-        // without clearing, previous frames bleed through the see-through areas.
+        // Clear the frame before
         s.ctx.clearRect(0, 0, s.canvas.width, s.canvas.height);
         s.ctx.drawImage(img, 0, 0);
       };
@@ -148,7 +145,7 @@ function showDiceStreamFrame(frameB64, playerId) {
     debugError('[Camera] Frame decode error:', e);
   }
 
-  // Cancel this player's pending fade so the clip stays up while frames arrive.
+  // Cancel this player's pending fade
   if (s.hideTimeout) { clearTimeout(s.hideTimeout); s.hideTimeout = null; s.canvas.style.opacity = '1'; }
   _startRollingSound();
 }
@@ -202,9 +199,8 @@ function freeDiceStreamSlot(playerId) {
 }
 
 /**
- * This player's own clip as a picture for the other players (a WebP data URL). It's encoded in
- * the background (toBlob), so it doesn't hold up the roll's result. Calls back with the
- * picture, or null if there's nothing to send.
+ * This player's own clip as a picture for the other players (a WebP data URL), encoded in the
+ * background. Calls back with the picture, or null if there's nothing to send.
  * @param {(dataUrl: string|null) => void} callback
  * @param {number} [quality]
  */
@@ -226,24 +222,19 @@ function encodeSelfStreamWebP(callback, quality = 0.9) {
 }
 
 // ---- This player's own clip, from DLA ----
-//
-// Who may see it (clip-visibility.js has the rules) follows the chat visibility setting:
-// the one DLA's Public / Whisper / Self only buttons set too.
 let clipActive = false;          // a clip is being sent right now
 let clipVisibility = null;       // locked when each clip starts
 let clipToOthers = true;         // whether this clip goes to the other players at all
 
-// The last frame or two can still be encoding when the clip ends. With this set they aren't
-// sent, so they can't arrive after cameraStreamEnd and bring the clip back on other screens.
+// Set when the clip ends: a frame still encoding then isn't sent
 let localBroadcastEnded = false;
 
 /**
- * Take this player's clip from DLA: show it, and send it to the other players allowed to
- * see it. Show the other players' clips, and free a player's spot when they disconnect.
- * Called from main.mjs setup.
+ * Take this player's clip from DLA: show it, and send it to the other players allowed to see it.
+ * Show the other players' clips, and free a player's spot when they disconnect.
  */
 export function setupDiceClips() {
-  // DLA gives the clip to this screen only: show it, and send it on to the other players
+  // This player's own clip: show it, and send it on to the other players
   onDLAMessage("cameraFrame", (frameB64) => {
     const uid = game.user.id;
     if (!clipActive) {
@@ -272,8 +263,7 @@ export function setupDiceClips() {
     if (wasSent) emitToPlayers({ action: "cameraStreamEnd" });
   });
 
-  // Another player's clip. Whose it is comes from the sender, not from what the message says,
-  // and only a picture is ever drawn.
+  // Another player's clip, from whoever really sent it
   onPlayerMessage("cameraFrame", (data, sender) => {
     if (typeof data.frameB64 !== "string" || !data.frameB64.startsWith("data:image/")) return;
     if (clipShownToMe(data.visibility, sender.isGM, game.user.isGM)) {

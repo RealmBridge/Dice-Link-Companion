@@ -1,11 +1,10 @@
 /**
- * constants.js - the fixed values DLC's scripts share: the module's ID, the debug switch,
- * branding, the pause at start-up, the player and override mode names, setting defaults and
- * the language keys of Foundry's role names. Imports nothing from DLC, so any script can
- * use it.
+ * constants.js - the fixed values DLC's scripts share: the module's ID, the debug switch, branding,
+ * the pause at start-up, the player and override mode names, setting defaults and the language keys
+ * of Foundry's role names.
  */
 
-// Debug switch - set to false to silence all DLC console logging
+// Debug switch: DLC's console logging on or off
 export const DEBUG = true;
 
 // Module metadata
@@ -42,8 +41,8 @@ export const SETTING_DEFAULTS = {
   }
 };
 
-// The GM panel's Permissions switches: Foundry's player roles 1-3, and the GM (4), whose switch
-// is locked on. Each is named by Foundry's own language key, so the name is Foundry's wording
+// The GM panel's Permissions switches: Foundry's player roles 1-3 and the GM (4), each with
+// Foundry's language key for its name
 export const ROLE_NAME_KEYS = {
   1: "USER.RolePlayer",
   2: "USER.RoleTrusted",

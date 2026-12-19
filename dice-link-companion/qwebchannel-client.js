@@ -1,8 +1,7 @@
 /**
- * qwebchannel-client.js - DLC's link to the Dice Link App (DLA). DLA shows Foundry in its
- * own built-in browser and offers "dlaInterface" through Qt's QWebChannel. This script
- * finds it, announces DLC and its version, tells DLA the game is still here, passes every
- * message from DLA to the DLC script that registered for it, and sends DLC's messages to DLA.
+ * qwebchannel-client.js - DLC's link to the Dice Link App (DLA): finds DLA's "dlaInterface" in the
+ * page, announces DLC and its version, tells DLA the game is still here, passes every message from
+ * DLA to the DLC script that registered for it, and sends DLC's messages to DLA.
  */
 
 import { MODULE_ID } from "./constants.js";
@@ -12,15 +11,12 @@ let isConnected = false;
 let dlaInterface = null;
 let connectionChangeCallbacks = [];
 
-// How often DLC tells DLA the game is still here, without being asked. DLA asks after 30
-// seconds without a word and gives 2 to answer, which a busy game on a slow computer misses;
-// told this often, it only asks a game that has been stuck for about 30 seconds.
+// How often DLC tells DLA the game is still here
 const STILL_HERE_MS = 15000;
 
-// Every message DLA sends DLC: the DLA signal it arrives on, and how its JSON is unpacked
-// into what the DLC script handling it receives. The camera signals carry no JSON (a
-// frame as base64 text, then a bare "stream ended"), so they are passed on as they come,
-// and not logged (a frame arrives many times a second).
+// Every message DLA sends DLC: the DLA signal it arrives on, and how its JSON is unpacked into what
+// the DLC script handling it receives. The raw ones (the camera) are passed on as they come, and
+// not logged.
 const FROM_DLA = {
   rollCancelled:    { signal: "rollCancelledReady",    unpack: m => [m.id || m.originalRollId] },
   diceResult:       { signal: "diceResultReady",       unpack: m => [m.originalRollId || m.id, m.results || []] },
@@ -29,8 +25,8 @@ const FROM_DLA = {
   chatCommand:      { signal: "chatCommandReady",      unpack: m => [m] },   // chat typed in DLA's tray
   chatVisibility:   { signal: "chatVisibilityReady",   unpack: m => [m] },   // DLA's public / whisper / self buttons
   startBreak:       { signal: "startBreakReady",       unpack: m => [m] },   // GM break from DLA's timer
-  visionPace:       { signal: "visionPaceReady",       unpack: m => [m] },   // how fast DLA's dice reading is going (foundry-performance.js)
-  computerClass:    { signal: "computerClassReady",    unpack: m => [m] },   // what kind of computer DLA is on (foundry-performance.js)
+  visionPace:       { signal: "visionPaceReady",       unpack: m => [m] },   // how fast DLA's dice reading is going
+  computerClass:    { signal: "computerClassReady",    unpack: m => [m] },   // what kind of computer DLA is on
   cameraFrame:      { signal: "cameraFrameReady",      raw: true },
   cameraStreamEnd:  { signal: "cameraStreamEndReady",  raw: true }
 };
@@ -46,23 +42,19 @@ const TO_DLA = {
   chatInit: "receiveChatMessage",
   chatSetup: "receiveChatMessage",
   chatVisibilityState: "receiveChatMessage",
-  foundryPerformance: "receiveFoundryPerformance",   // Foundry's graphics settings and changes to them (foundry-performance.js)
-  timeVision: "receiveVisionTimingRequest",          // how fast is DLA's dice reading going? (foundry-performance.js)
-  nothingLeftToTurnDown: "receiveNothingLeftToTurnDown"   // Foundry is as low as it goes and that's still slow (foundry-performance.js)
+  foundryPerformance: "receiveFoundryPerformance",   // Foundry's graphics settings and changes to them
+  timeVision: "receiveVisionTimingRequest",          // how fast is DLA's dice reading going?
+  nothingLeftToTurnDown: "receiveNothingLeftToTurnDown"   // Foundry is as low as it goes and that's still slow
 };
 
 // ---- Connecting to DLA ----
 
 /**
- * Connect to DLA. Called from main.mjs at start-up.
- * DLC makes the first contact: it waits for DLA's dlaInterface to appear in the page,
- * listens for DLA's answer (dlcModuleReady), then tells DLA it has loaded
- * (dlcModuleInitialized). Going this way round means no message from DLA can arrive before
- * DLC is listening.
+ * Connect to DLA: wait for its dlaInterface to appear in the page, then announce DLC to it.
  * @returns {Promise<boolean>} True if connected to DLA
  */
 export async function connect() {
-  // DLA's interface is usually there already (DLA loads the page)
+  // DLA's interface is already there
   if (window.dlaInterface) {
     return announceDLCReady(window.dlaInterface);
   }
@@ -77,7 +69,7 @@ export async function connect() {
       }
     }, 100);
 
-    // None after 10 seconds: Foundry isn't running inside DLA
+    // Stop waiting after 10 seconds
     setTimeout(() => {
       clearInterval(checkInterval);
       if (!window.dlaInterface) {
@@ -109,8 +101,7 @@ async function announceDLCReady(dlaIface) {
         resolve(false);
       }, 5000);
 
-      // Listen for DLA's answer first: Qt only sends DLA's answer to a page that is
-      // already listening for it.
+      // Listen for DLA's answer
       dlaIface.dlcModuleReady.connect(function(ackJson) {
         clearTimeout(timeout);
         debugQWebChannel("DLA answered: connected", { ackJson });
@@ -151,7 +142,7 @@ function setupDLAInterface(dlaIface) {
       });
     }
 
-    // Connection health check: DLA asks, and DLC also says it's still here without being asked
+    // Tell DLA the game is still here: when it asks, and every STILL_HERE_MS
     if (dlaInterface.receiveConnectionPong) {
       const stillHere = () => dlaInterface.receiveConnectionPong();
       dlaInterface.connectionPingReady?.connect(stillHere);
@@ -160,8 +151,7 @@ function setupDLAInterface(dlaIface) {
       debugError("receiveConnectionPong method not available", {});
     }
 
-    // Tell DLA which version of DLC this is, so DLA can check DLC is new enough
-    // (an older DLA has no receiver for it, and isn't told)
+    // Tell DLA which version of DLC this is
     dlaInterface.receiveDLCVersion?.(game.modules.get(MODULE_ID)?.version ?? "");
 
     notifyConnectionChange(true);
@@ -204,14 +194,13 @@ function notifyConnectionChange(connected) {
 
 // ---- Sending to DLA ----
 
-/** Whether this DLA takes messages of this type (a player's DLA may be older than DLC). */
+/** Whether this DLA takes messages of this type. */
 export function canSend(type) {
   return isConnected && typeof dlaInterface?.[TO_DLA[type]] === "function";
 }
 
 /**
- * Send a message to DLA; its type decides which DLA receiver gets it. Without DLA (a
- * player using Foundry on its own) there is no one to send it to, so nothing is sent.
+ * Send a message to DLA, through the DLA receiver for its type. Without DLA, nothing is sent.
  * @param {Object} data - The message, with a "type"
  */
 export function sendMessage(data) {

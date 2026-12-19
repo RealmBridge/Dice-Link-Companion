@@ -23,7 +23,7 @@ const _interactionMap = new Map();
 const CARD = ".chat-message[data-message-id]";
 const TIME_LABEL = ".message-timestamp";
 const DEBOUNCE_MS = 500;
-const NEW_MESSAGE_MS = 120000;   // an older card DLA doesn't have is history being drawn, not a new message
+const NEW_MESSAGE_MS = 120000;   // how long a card DLA doesn't have counts as a new message
 
 // ---- Helpers ----
 
@@ -93,9 +93,8 @@ function extractRollData(message) {
 }
 
 /**
- * Send a card to DLA as Foundry's chat log shows it now, but only if it has changed since
- * DLA last got it. The time label doesn't count as a change: Foundry rewrites it on every
- * card every 15 seconds.
+ * Send a card to DLA as Foundry's chat log shows it now, but only if it has changed since DLA last
+ * got it, not counting its time label.
  */
 function sendCard(messageId) {
   if (!getConnectionStatus()) return;
@@ -139,7 +138,7 @@ function onChatLogChange(mutations) {
   for (const mutation of mutations) {
     const { target } = mutation;
     const el = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-    // Our own numbering, and Foundry's clock
+    // Skip changes to the numbering and to the time label
     if (mutation.attributeName === "data-dla-id" || el?.closest(TIME_LABEL)) continue;
 
     const card = el?.closest(CARD);
@@ -176,8 +175,8 @@ function watchChatLog() {
 // ---- Clicks on a chat card in DLA ----
 
 /**
- * Handle a chatInteraction signal from DLA: finds the real Foundry DOM element and fires
- * the event on it. Whatever that changes on the card reaches DLA through the watch above.
+ * Handle a chatInteraction signal from DLA: finds the real Foundry DOM element and fires the event
+ * on it.
  */
 function handleChatInteraction({ messageId, dlaId, event, value }) {
   const elementMap = _interactionMap.get(messageId);
@@ -222,10 +221,8 @@ function handleChatInteraction({ messageId, dlaId, event, value }) {
 // ---- The page's styles, for DLA ----
 
 /**
- * Rewrite relative url() and bare @import path references in CSS text to absolute URLs.
- * baseUrl should be the URL of the CSS file being processed so that relative paths
- * (e.g. "fonts/foo.woff2" inside "/systems/dnd5e/dnd5e.css") resolve correctly.
- * Falls back to origin-root resolution when baseUrl is not provided (inline <style> blocks).
+ * Rewrite relative url() and bare @import addresses in CSS text as absolute ones: from baseUrl (the
+ * CSS file's own address), or from the origin if there's none.
  */
 function makeAbsoluteCss(css, origin, baseUrl) {
   const resolveRelative = (path) => {
@@ -245,11 +242,7 @@ function makeAbsoluteCss(css, origin, baseUrl) {
   return css;
 }
 
-/**
- * Replace each woff2 font address in the CSS with the font itself (a base64 data URI). DLC
- * can fetch Foundry's fonts because it runs on Foundry's own page; DLA's page is on another
- * origin, where the browser refuses them.
- */
+/** Replace each woff2 font address in the CSS with the font itself (a base64 data URI). */
 async function embedFontDataUris(css) {
   const fontFaceRegex = /@font-face\s*\{[^}]+\}/gi;
   const woff2UrlRegex = /url\((['"]?)(https?:\/\/[^'")\s]+\.woff2)\1\)/i;
@@ -295,7 +288,6 @@ async function embedFontDataUris(css) {
 
 /**
  * Fetch one same-origin stylesheet and add it, made self-contained, to styleTexts.
- * Used for the page's <link> stylesheets and the files its <style> blocks @import.
  * @param {string} url - the stylesheet's address
  * @param {string} kind - "sheet" or "@import", for the log
  */
@@ -324,23 +316,23 @@ async function addSameOriginCss(url, kind, origin, styleTexts) {
 }
 
 /**
- * Collect embedded CSS blocks, custom property values, and body classes
- * from the Foundry page, then send them to DLA so it can replicate Foundry's styling.
- * Sources: the page's <style> elements, its same-origin <link> stylesheets, the files
- * those <style> elements pull in with @import, and @font-face rules built by scripts.
+ * Collect the Foundry page's CSS, the values of its custom properties and its body classes, and
+ * send them to DLA. The CSS comes from the page's <style> elements, its same-origin <link>
+ * stylesheets, the files those <style> elements pull in with @import, and @font-face rules built by
+ * scripts.
  */
 async function sendChatSetup() {
   const origin = window.location.origin;
 
   const styleTexts = [];
 
-  // The stylesheets the page links to are fetched below: an @import of one isn't fetched twice
+  // The addresses of the stylesheets the page links to
   const alreadyFetched = new Set(
     Array.from(document.styleSheets)
       .filter(s => s.href)
       .map(s => s.href.split('?')[0])
   );
-  // The files the <style> blocks pull in with @import, as Foundry 14 loads system and module CSS
+  // The files the <style> blocks pull in with @import
   const importRegex = /(?:^|\n)\s*@import\s+(['"])(?!https?:\/\/|\/\/|data:)([^'"]+)\1/g;
   const importUrlsToFetch = [];
 
@@ -378,9 +370,7 @@ async function sendChatSetup() {
     await addSameOriginCss(url, "@import", origin, styleTexts);
   }
 
-  // Then the @font-face rules of stylesheets built by scripts. Those have no text and no
-  // address, so the steps above miss them. The browser gives their font addresses in full, so
-  // each rule is used as it is.
+  // Then the @font-face rules of stylesheets built by scripts
   {
     const fontFaceBlocks = [];
     for (const sheet of document.styleSheets) {
@@ -439,8 +429,7 @@ async function sendChatSetup() {
 
 // ---- Chat visibility, kept the same in Foundry and DLA ----
 
-// DLA's name for each visibility, and Foundry 14's. Foundry's "gm" (DLA's Whisper): the GM and
-// the sender see it. Foundry's "blind" (DLA's "gm"): only the GM does.
+// DLA's name for each chat visibility, and Foundry 14's
 const _DLA_TO_FOUNDRY = {
   public:  'public',
   whisper: 'gm',
@@ -449,8 +438,7 @@ const _DLA_TO_FOUNDRY = {
 };
 const _FOUNDRY_TO_DLA = Object.fromEntries(Object.entries(_DLA_TO_FOUNDRY).map(([dla, foundry]) => [foundry, dla]));
 
-// Foundry 13 keeps the same four in its "rollMode" setting, under these names; Foundry 14
-// replaced it with "messageMode", which uses the names above
+// Foundry 13's name for each one
 const _ROLL_MODE_NAMES = { public: 'publicroll', gm: 'gmroll', blind: 'blindroll', self: 'selfroll' };
 
 let _lastReportedChatMode = null;
@@ -460,10 +448,7 @@ function _visibilitySettingKey() {
   return game.settings.settings.has("core.messageMode") ? "messageMode" : "rollMode";
 }
 
-/**
- * Foundry's current chat visibility as public / gm / blind / self, or null if unknown.
- * Also used for who may see a dice clip (video-feed.js).
- */
+/** Foundry's current chat visibility as public / gm / blind / self, or null if unknown. */
 export function currentChatVisibility() {
   try {
     return normaliseVisibility(game.settings.get("core", _visibilitySettingKey()));
@@ -484,11 +469,7 @@ function _reportChatModeToUI(mode) {
   sendMessage({ type: 'chatVisibilityState', mode });
 }
 
-/**
- * Watch for the chat visibility being changed in Foundry, not through DLA. Foundry's own
- * buttons only change the setting, and Foundry 13 and 14 both announce every change to a
- * client setting, so this one signal covers both (their buttons on screen differ).
- */
+/** Watch for the chat visibility being changed in Foundry, and tell DLA. */
 function _watchFoundryChatMode() {
   Hooks.on("clientSettingChanged", (key) => {
     if (key !== `core.${_visibilitySettingKey()}`) return;
@@ -499,10 +480,7 @@ function _watchFoundryChatMode() {
 
 // ---- Setup ----
 
-/**
- * Start sending Foundry's chat to DLA, and take DLA's clicks, chat and visibility buttons.
- * Called from main.mjs setup.
- */
+/** Start sending Foundry's chat to DLA, and take DLA's clicks, chat and visibility buttons. */
 export function setupChatLog() {
   watchChatLog();
 
@@ -533,11 +511,7 @@ export function setupChatLog() {
   debug("Chat log: watching Foundry's chat");
 }
 
-/**
- * Send the page's styles, then tell DLA to start its chat panel, empty.
- * Called when the DLA connection is confirmed (and on reconnect). No card is sent:
- * DLA's chat holds only what comes after this.
- */
+/** Send the page's styles, then tell DLA to start its chat panel, empty. */
 export async function startDLAChat() {
   debugChatLog("startDLAChat: sending chatSetup then chatInit");
   await sendChatSetup();

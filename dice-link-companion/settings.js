@@ -1,20 +1,16 @@
 /**
- * settings.js - DLC's saved Foundry settings: registering them, and reading and writing
- * each one - every player's dice mode, the GM's group override, pending manual dice
- * requests, and which panel sections are collapsed. Also holds the rules about modes:
- * which one a player is really in (their own setting or the GM's group override), whether
- * their manual dice request is waiting, and what the group override lets them do. Defaults
- * come from constants.js. When a player's mode, the group override or the pending requests are
- * saved, Foundry tells every screen, and each one brings its DLC panel and its own DLA's
- * player list up to date (onModesSaved).
+ * settings.js - DLC's saved Foundry settings: registering, reading and writing each one (every
+ * player's dice mode, the GM's group override, pending manual dice requests, and which panel
+ * sections are collapsed). Also holds the rules about modes: which one a player is really in,
+ * whether their manual dice request is waiting, and what the group override lets them do.
  */
 
 import { MODULE_ID, SETTING_DEFAULTS, PLAYER_MODES, GLOBAL_OVERRIDE_MODES } from "./constants.js";
 import { debug, debugError } from "./debug.js";
 import { modesChanged } from "./dice-panel.js";
 
-// Foundry calls this on every screen (the one that saved it too) when a player's mode, the
-// group override or the pending requests are saved: the panel and DLA's player list catch up
+// A player's mode, the group override or the pending requests were saved: bring the panel and DLA's
+// player list up to date
 const onModesSaved = () => modesChanged();
 
 // The saved setting holding one player's dice mode, and whether it's registered yet
@@ -58,8 +54,7 @@ export function registerPlayerModeSettings() {
 }
 
 /**
- * Register one player's mode setting, if it isn't already. Also used for a player added after
- * this browser loaded the game (e.g. joining through a Forge invite).
+ * Register one player's mode setting, if it isn't already.
  * @param {string} userId - The user ID
  */
 export function registerPlayerModeSetting(userId) {
@@ -98,7 +93,7 @@ export function getPlayerMode(userId = game.user.id) {
 
 /** Save a player's own mode, "manual" or "digital". */
 export async function setPlayerMode(userId, mode) {
-  registerPlayerModeSetting(userId);   // a player added since this browser loaded the game
+  registerPlayerModeSetting(userId);   // registers this player's setting if it isn't registered yet
   return setSetting(playerModeKey(userId), mode);
 }
 
@@ -136,8 +131,8 @@ export async function setCollapsedSections(sections) {
 }
 
 /**
- * The mode a player is really in: the GM's group override if one is set, otherwise the
- * player's own setting. The override is for the players: a GM is always in their own setting.
+ * The mode a player is really in: the GM's group override if one is set, otherwise the player's own
+ * setting. A GM is always in their own setting.
  * @param {string} [userId] - defaults to this user
  * @param {string} [override] - the group override; defaults to the saved one
  * @returns {string} "manual" or "digital"
@@ -150,7 +145,7 @@ export function getEffectiveMode(userId = game.user.id, override = getGlobalOver
 }
 
 /**
- * Whether a player shows as waiting for the GM (their amber dot, and DLA's player list): they
+ * Whether a player shows as waiting for the GM (their amber dot): they
  * have asked for manual dice, and there's no group override.
  * @param {string} userId
  * @param {string} [override] - the group override; defaults to the saved one
@@ -179,8 +174,7 @@ export function overrideAllowsSwitchToDigital(override = getGlobalOverride()) {
 }
 
 /**
- * Every player with the mode they're really in and whether their request is waiting -
- * what the DLC panel and DLA's player list both show.
+ * Every player, with the mode they're really in and whether their request is waiting.
  * @param {string} [override] - the group override; defaults to the saved one
  * @param {Array} [pending] - the pending requests; defaults to the saved ones
  * @returns {Array<{id, name, mode, isPending, isGM, isSelf}>}

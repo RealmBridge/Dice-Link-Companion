@@ -1,13 +1,9 @@
 /**
- * dice-entry-window.js - Foundry's own dice entry window (its RollResolver: the window
- * asking for each die's value), for a user in manual mode. Foundry opens this same window
- * in every game system, so it is recognised by its type, not by its title or words.
- * With DLA connected: hides it and asks DLA for the dice it needs (dice-fulfillment.js
- * hands DLA's values back to it). Without DLA: unlocks its boxes so the player can type
- * their dice values in. Either way it keeps watching the window until the roll finishes,
- * for a die Foundry adds partway through (a reroll or an exploding die). The game
- * system's own roll windows (Advantage / Normal / Disadvantage and the like) are left
- * alone: the player answers them in Foundry.
+ * dice-entry-window.js - Foundry's own dice entry window (its RollResolver: the window asking for
+ * each die's value), for a user in manual mode. With DLA connected: hides it and asks DLA for the
+ * dice it needs. Without DLA: unlocks its boxes for the player to type their dice values in.
+ * Watches the window until the roll finishes, for a die Foundry adds partway through (a reroll or
+ * an exploding die).
  */
 
 import { isUserInManualMode } from "./settings.js";
@@ -15,23 +11,19 @@ import { debug } from "./debug.js";
 import { getConnectionStatus, sendMessage } from "./qwebchannel-client.js";
 import { getDiceEntryWindow, setDiceEntryWindow, clearRollState } from "./state-management.js";
 
-// Die boxes already dealt with (asked DLA for, or unlocked), so each is dealt with once
+// Die boxes already dealt with (asked DLA for, or unlocked)
 const handledBoxes = new WeakSet();
 
-// Watches the window while its roll is in progress: when Foundry needs another die
-// partway through the roll, it adds a box to the open window without redrawing it
+// The window being watched for boxes Foundry adds partway through its roll
 let watched = null;   // { app, observer }
 
 // ---- Setup ----
 
-/**
- * Watch for Foundry's dice entry window. Called from main.mjs setup.
- * Foundry calls "renderRollResolver" for its own window and for any window built on it.
- */
+/** Watch for Foundry's dice entry window opening and closing. */
 export function setupDiceEntryWindow() {
   Hooks.on("renderRollResolver", onDiceEntryWindow);
 
-  // The window closed (the roll finished, or was cancelled): stop watching it and forget it
+  // The window closed: stop watching it and forget it
   Hooks.on("closeRollResolver", (app) => {
     if (watched?.app === app) stopWatching();
     if (getDiceEntryWindow() === app) clearRollState();
@@ -41,10 +33,9 @@ export function setupDiceEntryWindow() {
 // ---- The window's die boxes ----
 
 /**
- * The boxes in a dice entry window still waiting for a value, each with its die (e.g.
- * "d20") and how Foundry expects it to be filled ("dice-link", or another method set in
- * Foundry's own Dice Configuration). Read from Foundry's own markup for each die, the same
- * way Foundry finds the box for a physical die (RollResolver#registerResult).
+ * The boxes in a dice entry window still waiting for a value, each with its die (e.g. "d20") and
+ * how Foundry expects it to be filled ("dice-link", or another method set in Foundry's own Dice
+ * Configuration).
  * @returns {Array<{input: HTMLInputElement, denomination: string, method: string}>}
  */
 export function emptyDieBoxes(app) {
@@ -61,7 +52,7 @@ export function emptyDieBoxes(app) {
 // ---- The window opens ----
 
 /**
- * Foundry's dice entry window opened (or redrew, e.g. for dice added to the roll). In
+ * Foundry's dice entry window opened (or redrew). In
  * manual mode: with DLA, hide it; then deal with its boxes, and keep watching it for
  * boxes added later.
  */
@@ -72,10 +63,7 @@ function onDiceEntryWindow(app) {
   dealWithNewBoxes(app);
 }
 
-/**
- * Hide the window from the player. With visibility:hidden it stays open and working, so it
- * can still be submitted.
- */
+/** Hide the window from the player, still open and working. */
 function hideWindow(element) {
   if (element?.style) {
     element.style.visibility = "hidden";
@@ -111,7 +99,7 @@ function dealWithNewBoxes(app) {
     return;
   }
 
-  // Foundry locks the boxes of Dice Link's dice (it expects DLA to fill them): unlock them
+  // Unlock the empty boxes
   for (const { input } of boxes) {
     input.readOnly = false;
     input.removeAttribute("readonly");

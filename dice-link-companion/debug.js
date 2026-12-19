@@ -1,16 +1,13 @@
 /**
- * debug.js - all of DLC's diagnostics, in one place. Console logging (DLA keeps the
- * "[Dice Link ...]" lines in its own log), extra checks on Foundry's dice resolver, full
- * error stack traces, and the Dice So Nice check. Switched on and off by DEBUG in
- * constants.js.
+ * debug.js - DLC's diagnostics: console logging, extra checks on Foundry's dice resolver, full
+ * error stack traces, and the Dice So Nice check. Switched on and off by DEBUG in constants.js.
  */
 
 import { DEBUG } from "./constants.js";
 const DEBUG_ENABLED = DEBUG;
 
 /**
- * Make a console logger with its own "[Dice Link ...]" label (DLA keeps lines with that
- * label in its log). Silent when DEBUG is off.
+ * Make a console logger with its own "[Dice Link ...]" label. Silent when DEBUG is off.
  * @param {string} label - e.g. "[Dice Link Camera]"
  * @param {string} [method] - the console method: "log" or "error"
  */
@@ -28,10 +25,9 @@ export const debugCamera = logger("[Dice Link Camera]");                 // dice
 export const debugChatLog = logger("[Dice Link Chat Log]");              // the chat copy in DLA
 
 /**
- * A page element - a roll window, a button, an input - or a list of them, summarised for
- * the log: its tag, id, class, type, name, value, text, action, limits, whether it shows,
- * and whether it is still on the page (empty fields left out). It never throws, so a log line
- * can't stop a roll.
+ * A page element, or a list of them, summarised for the log: its tag, id, class, type, name, value,
+ * text, action, limits, whether it shows, and whether it is still on the page (empty fields left
+ * out).
  * @param {Element|Element[]|NodeList|null} what
  * @returns {string} JSON
  */
@@ -57,9 +53,7 @@ export function describe(what) {
 }
 
 /**
- * Log Foundry's dice entry window closing, and any call to its _onSubmitForm from here on. Its
- * own Submit button doesn't show up here: Foundry ties that to the original when it draws the
- * window.
+ * Log Foundry's dice entry window closing, and any call to its _onSubmitForm from here on.
  * @param {ApplicationV2} resolverApp - The RollResolver ApplicationV2 instance
  */
 export function patchResolverForDiagnostics(resolverApp) {
@@ -96,9 +90,8 @@ export function patchResolverForDiagnostics(resolverApp) {
 }
 
 /**
- * Log the full stack trace of errors DLA's log would otherwise show without one: promises that
- * fail with nothing catching them, and errors another module catches and hands to
- * console.error. Called once from main.mjs, as Foundry starts.
+ * Log the full stack trace of promises that fail with nothing catching them, and of errors passed
+ * to console.error.
  */
 export function installErrorDiagnostics() {
   if (!DEBUG_ENABLED) return;
@@ -126,12 +119,9 @@ export function installErrorDiagnostics() {
 }
 
 /**
- * Check whether Dice So Nice is held back for Dice Link rolls on this client.
- * Reports: whether DSN is active, whether a roll handed straight to DSN is refused when its
- * dice came through Dice Link (mode-application.js), DSN's own manual rolls setting, and
+ * Log whether Dice So Nice is held back for Dice Link rolls on this client: whether DSN is active,
+ * whether a Dice Link roll handed straight to DSN is refused, DSN's own manual rolls setting, and
  * whether the dice-link method is registered.
- *
- * Runs once the game is ready, and can be called from the browser's console: debugDSNStatus()
  */
 function debugDSNStatus() {
   if (!DEBUG_ENABLED) return;
@@ -144,7 +134,7 @@ function debugDSNStatus() {
     return;
   }
 
-  // A roll handed straight to DSN (Midi-QOL and others) is refused when it came through Dice Link
+  // Whether a Dice Link roll handed straight to DSN is refused
   console.log(prefix, "game.dice3d exists:", !!game.dice3d);
   console.log(prefix, "Dice Link rolls handed straight to DSN refused:", game.dice3d?.dlcRefusesDiceLinkRolls === true);
 
@@ -156,18 +146,17 @@ function debugDSNStatus() {
     console.log(prefix, "Could not read disabledForManualRolls:", e.message);
   }
 
-  // Check that the dice-link fulfillment method is registered with interactive:true
+  // Whether the dice-link fulfillment method is registered, and whether it's interactive
   const diceLink = CONFIG.Dice.fulfillment?.methods?.["dice-link"];
   console.log(prefix, "dice-link method registered:", !!diceLink, "interactive:", diceLink?.interactive);
 }
 
 if (DEBUG_ENABLED) {
   globalThis.debugDSNStatus = debugDSNStatus;
-  // A few seconds after the game is ready, so DLC has connected and set itself up first
+  // Run the check a few seconds after the game is ready
   Hooks.once("ready", () => setTimeout(debugDSNStatus, 3000));
 
-  // Log every time DSN fires diceSoNiceMessagePreProcess during a real roll, with its decision
-  // (a Dice Link roll's message carries DSN's own "skip" flag: mode-application.js).
+  // Log every time DSN fires diceSoNiceMessagePreProcess, with its decision
   Hooks.on("diceSoNiceMessagePreProcess", (msgId, eventObj) => {
     console.log("[Dice Link DSN Diag] diceSoNiceMessagePreProcess fired - msgId:", msgId,
       "willTrigger3DRoll:", eventObj.willTrigger3DRoll);

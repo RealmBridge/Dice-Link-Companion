@@ -1,10 +1,7 @@
 /**
- * ui-templates.js - the HTML of the DLC panel: the GM panel (settings: permissions, group
- * override, the GM's own mode; pending requests; player modes) and the player panel
- * (player modes, request manual dice / switch to digital). Builds HTML only; the buttons
- * are handled in dice-panel.js. Its words come from DLC's language files, and the role names
- * from Foundry's own; players' names come from Foundry's user list and go in as plain text
- * (foundry.utils.escapeHTML).
+ * ui-templates.js - the HTML of the DLC panel: the GM panel (settings: permissions, group override,
+ * the GM's own mode; pending requests; player modes) and the player panel (player modes, request
+ * manual dice / switch to digital).
  */
 
 import {
@@ -40,9 +37,8 @@ function headerHTML() {
 }
 
 /**
- * A panel section that folds: its heading (the +/- button, icon and title) and its content.
- * Its folded state is saved under the section's key (collapsedSections); extraClass is the
- * Settings and Pending Requests sections' own styling.
+ * A panel section that folds: its heading (the +/- button, icon and title) and its content. Its
+ * folded state is saved under the section's key (collapsedSections); extraClass is its own styling.
  */
 function sectionHTML(section, collapsed, icon, title, contentHTML, extraClass = "") {
   return `

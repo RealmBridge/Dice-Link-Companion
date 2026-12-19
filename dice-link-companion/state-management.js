@@ -1,7 +1,6 @@
 /**
- * state-management.js - what DLC's scripts share while Foundry is open: the dice entry window
- * of the roll in progress, and the open DLC panel. Nothing here is saved; saved settings are in
- * settings.js.
+ * state-management.js - what DLC's scripts share while Foundry is open: the dice entry window of
+ * the roll in progress, and the open DLC panel.
  */
 
 // The DLC panel window, while it's open
@@ -25,10 +24,7 @@ export function setDiceEntryWindow(value) {
   diceEntryWindow = value;
 }
 
-/**
- * Clear the roll in progress: forget Foundry's dice entry window. Used when a roll
- * finishes, is cancelled, or its window closes.
- */
+/** Clear the roll in progress: forget Foundry's dice entry window. */
 export function clearRollState() {
   setDiceEntryWindow(null);
 }

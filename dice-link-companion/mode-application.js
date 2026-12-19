@@ -1,13 +1,9 @@
 /**
- * mode-application.js - switches this user's dice between manual and digital.
- * Registers "Dice Link Companion" as a Foundry dice fulfillment method. Manual: it becomes
- * Foundry's default method for this user, so Foundry asks for the dice values (DLA fills
- * them in, or the player types them if DLA isn't connected). Digital: whatever was there
- * before comes back and Foundry rolls the dice itself. Dice So Nice: only the rolls whose
- * dice came through Dice Link get no 3D dice, on every screen; everyone else's rolls animate
- * as normal, a manual player's screen included. Also decides which of the two applies at
- * start-up and when the link to DLA comes or goes. Which mode a group override gives a player
- * is decided in settings.js (getEffectiveMode).
+ * mode-application.js - switches this user's dice between manual and digital. Registers "Dice Link
+ * Companion" as a Foundry dice fulfillment method. Manual: it becomes Foundry's default method for
+ * this user. Digital: the default from before comes back. A roll whose dice came through Dice Link
+ * gets no Dice So Nice 3D dice, on any screen. Sets this user's dice at start-up, when the link to
+ * DLA comes or goes, and when the group override changes.
  */
 
 import { getEffectiveMode, getGlobalOverride, isUserInManualMode } from "./settings.js";
@@ -16,17 +12,14 @@ import { debugResolverState } from "./debug.js";
 
 // ---- The Dice Link method ----
 
-/**
- * Register Dice Link as a fulfillment method. Called from main.mjs setup. It uses Foundry's own
- * RollResolver, which dice-entry-window.js hides while it asks DLA for the dice.
- */
+/** Register Dice Link as a fulfillment method, using Foundry's own RollResolver. */
 export function setupDiceMethod() {
   debugResolverState("setup_fulfillment_starting", {});
 
   markDiceLinkRollsSkipped();
   refuseDiceLinkRollsSentStraight();
   CONFIG.Dice.fulfillment.methods["dice-link"] = {
-    label: "DICE_LINK.Title",   // Foundry looks this key up in the language file
+    label: "DICE_LINK.Title",   // its key in the language file
     icon: "fa-dice-d20",
     interactive: true
   };
@@ -36,15 +29,8 @@ export function setupDiceMethod() {
 
 // ---- Dice So Nice ----
 //
-// Only a roll whose dice came through Dice Link (the player's real dice) gets no 3D dice;
-// every other roll animates as normal on every screen, a manual player's own included. The
-// roll's chat message carries Dice So Nice's own "skip" flag, set as it is made on the
-// roller's screen, so every screen sees it; Dice So Nice then neither animates it nor makes
-// it an interactive throw.
-// Some modules (Midi-QOL, for one: its checks, saves, attacks and damage) hand a roll straight
-// to Dice So Nice (game.dice3d.showForRoll) instead, which never looks at the chat message.
-// Dice So Nice sends such a roll to the other screens from the screen that hands it over, so
-// refusing a Dice Link roll there keeps it off every screen; every other roll goes through.
+// A roll whose dice came through Dice Link gets no 3D dice on any screen: its chat message is given
+// Dice So Nice's own "skip" flag, and one handed straight to Dice So Nice is refused.
 
 // Whether the Dice So Nice module is switched on in this world
 const dsnActive = () => !!game.modules.get("dice-so-nice")?.active;
@@ -57,8 +43,7 @@ function rolledThroughDiceLink(rolls) {
 function markDiceLinkRollsSkipped() {
   Hooks.on("preCreateChatMessage", (message) => {
     if (!dsnActive() || !rolledThroughDiceLink(message.rolls)) return;
-    // skip: no 3D dice for it on any screen; interactive false and interactiveThrow cleared:
-    // never an interactive throw, even if Dice So Nice's own hook marked it first.
+    // No 3D dice for this roll, and never an interactive throw
     message.updateSource({
       "flags.dice-so-nice.skip": true,
       "flags.dice-so-nice.interactive": false,
@@ -70,15 +55,15 @@ function markDiceLinkRollsSkipped() {
 function refuseDiceLinkRollsSentStraight() {
   const refuse = () => {
     const dice3d = game.dice3d;
-    if (!dice3d || dice3d.dlcRefusesDiceLinkRolls) return;   // no Dice So Nice, or done
+    if (!dice3d || dice3d.dlcRefusesDiceLinkRolls) return;   // no Dice So Nice, or already done
     const showForRoll = dice3d.showForRoll.bind(dice3d);
-    // false: what Dice So Nice itself answers for a roll it doesn't show
+    // Answer false for a Dice Link roll, without showing it
     dice3d.showForRoll = (roll, ...rest) =>
       (rolledThroughDiceLink([roll]) ? Promise.resolve(false) : showForRoll(roll, ...rest));
     dice3d.dlcRefusesDiceLinkRolls = true;
   };
-  refuse();                               // Dice So Nice may be ready already
-  Hooks.on("diceSoNiceReady", refuse);    // usually it gets ready a little after the game
+  refuse();                               // now, if Dice So Nice is ready
+  Hooks.on("diceSoNiceReady", refuse);    // or once it is
 }
 
 // ---- Manual and digital ----
@@ -87,14 +72,11 @@ function refuseDiceLinkRollsSentStraight() {
 let _savedDefaultMethod = null;
 
 /**
- * Apply manual dice mode: Dice Link becomes Foundry's default fulfillment method, so
- * Foundry shows its RollResolver. When DLA is connected, DLA fills values; when not,
- * readOnly is stripped in dice-entry-window.js so the user can type directly.
- * (Foundry uses this default for every die the player hasn't set a method for in
- * Foundry's own Dice Configuration.)
+ * Apply manual dice mode: Dice Link becomes Foundry's default fulfillment method, used for every
+ * die the player hasn't set a method for in Foundry's own Dice Configuration.
  */
 async function applyManualDice() {
-  // Kept the first time only: by a second call Foundry's default is already "dice-link"
+  // Keep the default from before, the first time only
   if (_savedDefaultMethod === null) {
     _savedDefaultMethod = CONFIG.Dice.fulfillment.defaultMethod ?? "";
   }
@@ -122,9 +104,8 @@ function applyMode(mode) {
 }
 
 /**
- * Apply the mode a group override gives this user: every player manual, every player digital,
- * or ("individual") the user's own setting. Used by every other screen when the GM
- * changes the override (a GM's own dice don't follow it: getEffectiveMode).
+ * Apply the mode a group override gives this user: every player manual, every player digital, or
+ * ("individual") the user's own setting.
  * @param {string} override - "forceAllManual", "forceAllDigital" or "individual"
  */
 function applyModeForOverride(override) {
@@ -132,12 +113,9 @@ function applyModeForOverride(override) {
 }
 
 /**
- * At start-up (each time Foundry loads, e.g. after a refresh): set this user's dice to the
- * mode they're really in, whether or not DLA is there. Manual (own setting or the GM's
- * override): manual dice - DLA fills them in once it connects, or without DLA the player
- * types them in. The GM's "everyone digital" override: digital dice. Otherwise Foundry is
+ * At start-up: set this user's dice to the mode they're really in. Manual (own setting or the GM's
+ * override): manual dice. The GM's "everyone digital" override: digital dice. Otherwise Foundry is
  * left as it is.
- * (Foundry forgets DLC's dice setting on every reload, so it is set again here.)
  */
 function applyStartingMode() {
   if (isUserInManualMode()) {
