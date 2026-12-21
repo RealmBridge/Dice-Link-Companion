@@ -20,12 +20,7 @@ The GM installs the Companion.
 ## How to install it
 
 1. On Foundry's setup screen, open **Add-on Modules** and click **Install Module**.
-2. Paste this into **Manifest URL**, then click **Install**:
-
-   ```
-   https://raw.githubusercontent.com/RealmBridge/Dice-Link-Companion/main/dice-link-companion/module.json
-   ```
-
+2. Search for Dice Link Companion and then click **Install**:
 3. Open your world. In **Game Settings**, open **Module Management**, tick **Dice Link Companion** and click **Save Module Settings**.
 
 ## Where to get Dice Link
